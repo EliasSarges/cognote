@@ -1,6 +1,6 @@
 import { Box, Stack, TextField } from "@mui/material";
 import { SidebarHeader } from "./sidebar-header";
-import { NewNoteButton } from "./new-note-button";
+import { SidebarNewNoteButton } from "./sidebar-new-note-button";
 import { SidebarTreeView } from "./sidebar-tree-view/sidebar-tree-view";
 
 export const Sidebar = () => {
@@ -22,7 +22,7 @@ export const Sidebar = () => {
       <SidebarTreeView />
 
       <Stack sx={{ mt: "auto" }}>
-        <NewNoteButton />
+        <SidebarNewNoteButton />
       </Stack>
     </Stack>
   );
