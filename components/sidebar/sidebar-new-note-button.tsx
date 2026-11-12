@@ -1,7 +1,7 @@
 import { Button } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 
-export const NewNoteButton = () => {
+export const SidebarNewNoteButton = () => {
   return (
     <Button
       variant="outlined"
