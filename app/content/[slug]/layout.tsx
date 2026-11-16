@@ -13,7 +13,7 @@ export default async function Layout({ children, params }: LayoutProps) {
         <EditorHeaderWithProps params={params} />
       </Suspense>
 
-      <Stack sx={{ flexGrow: 1, px: 8, py: 4 }}>{children}</Stack>
+      <Stack sx={{ flexGrow: 1, px: 4, py: 2 }}>{children}</Stack>
     </Stack>
   );
 }
