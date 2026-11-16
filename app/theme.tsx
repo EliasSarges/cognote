@@ -1,11 +1,49 @@
 "use client";
 import { createTheme } from "@mui/material/styles";
+import { palette } from "./palette";
+
+declare module "@mui/material/styles" {
+  interface TypeBackground {
+    sidebar: string;
+    input: string;
+  }
+}
 
 export default createTheme({
+  palette: {
+    mode: "light",
+    primary: {
+      main: palette.accent,
+      dark: palette.accentHover,
+      light: palette.accentSoft,
+      contrastText: "#FFFFFF",
+    },
+    background: {
+      default: palette.background,
+      paper: palette.paper,
+      sidebar: palette.sidebar,
+      input: palette.input,
+    },
+    text: {
+      primary: palette.text,
+      secondary: palette.textSecondary,
+    },
+    divider: palette.border,
+    action: {
+      hover: palette.hover,
+      selected: palette.selected,
+    },
+  },
   components: {
     MuiOutlinedInput: {
       styleOverrides: {
-        root: { borderRadius: "0.5rem", background: "#ebebeb" },
+        root: ({ theme }) => ({
+          borderRadius: "0.5rem",
+          background: theme.palette.background.input,
+        }),
+        notchedOutline: ({ theme }) => ({
+          borderColor: theme.palette.divider,
+        }),
       },
     },
   },

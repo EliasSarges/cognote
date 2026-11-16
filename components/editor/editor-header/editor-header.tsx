@@ -19,7 +19,7 @@ export const EditorHeader = ({ slug }: EditorHeaderProps) => {
       sx={{
         alignItems: "center",
         borderBottom: 1,
-        borderColor: "#e0e0e0",
+        borderColor: "divider",
         p: 2,
       }}
     >

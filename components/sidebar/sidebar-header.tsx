@@ -17,7 +17,7 @@ export const SidebarHeader = () => {
             display: "flex",
             alignItems: "center",
             p: 1,
-            backgroundColor: "#3a65e6",
+            bgcolor: "primary.main",
             borderRadius: "0.8rem",
           }}
         >

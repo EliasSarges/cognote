@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Cognote">
-  <rect width="512" height="512" rx="112" fill="#FBFBFA"/>
+  <rect width="512" height="512" rx="112" fill="#FBF9F6"/>
   <g transform="translate(256 256) scale(1) translate(-141 -172.5)">
-    <path d="M11.5 11.5H46V276a23 23 0 0 0 23 23H270v34.5H11.5Z" fill="#D9E3FB"/>
-    <path d="M188 11.5L270 94H204a16 16 0 0 1-16-16Z" fill="#D9E3FB"/>
-    <g fill="none" stroke="#2952CC" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M11.5 11.5H46V276a23 23 0 0 0 23 23H270v34.5H11.5Z" fill="#F4DFD3"/>
+    <path d="M188 11.5L270 94H204a16 16 0 0 1-16-16Z" fill="#F4DFD3"/>
+    <g fill="none" stroke="#B9562F" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
       <path d="M270 155V94L188 11.5H37.5a26 26 0 0 0-26 26V307.5a26 26 0 0 0 26 26H244a26 26 0 0 0 26-26V251"/>
       <path d="M188 11.5V78a16 16 0 0 0 16 16H270"/>
       <path d="M94 221v14M141 198v37M188 175v60"/>

@@ -9,8 +9,9 @@ export const Sidebar = () => {
       sx={{
         height: "100%",
         width: "20rem",
-        background: "#F4F4F4",
-        borderRight: "1px solid #E0E0E0",
+        bgcolor: "background.sidebar",
+        borderRight: 1,
+        borderColor: "divider",
         p: 2,
         gap: 2,
       }}
@@ -49,7 +50,7 @@ const SearchShortcut = () => {
         fontSize: "0.7rem",
         color: "text.secondary",
         textWrap: "nowrap",
-        background: "#E0E0E0",
+        bgcolor: "divider",
         borderRadius: "0.25rem",
         px: 1,
       }}

@@ -6,8 +6,8 @@ export const SidebarNewNoteButton = () => {
     <Button
       variant="outlined"
       sx={{
-        border: "1px solid #E0E0E0",
-        color: "#000",
+        borderColor: "divider",
+        color: "text.primary",
         mt: 2,
         textTransform: "none",
         borderRadius: "0.5rem",
