@@ -10,6 +10,8 @@ export const Sidebar = () => {
       sx={{
         height: "100%",
         width: "20rem",
+        // Keeps its width when the editor's content is wide.
+        flexShrink: 0,
         bgcolor: "background.sidebar",
         borderRight: 1,
         borderColor: "divider",
