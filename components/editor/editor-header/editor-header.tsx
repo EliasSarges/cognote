@@ -1,5 +1,6 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import { Breadcrumbs, IconButton, Stack, Tooltip, Typography } from "@mui/material";
 import NoteAddOutlinedIcon from "@mui/icons-material/NoteAddOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
@@ -7,6 +8,8 @@ import { useNotes } from "@/components/notes/notes-provider";
 import { useItemActions } from "@/components/notes/use-item-actions";
 import { pathTo } from "@/lib/notes/notes-tree";
 import { FolderCrumb } from "./folder-crumb";
+
+const subscribeNothing = () => () => {};
 
 interface EditorHeaderProps {
   slug: string;
@@ -16,7 +19,10 @@ export const EditorHeader = ({ slug }: EditorHeaderProps) => {
   const { items } = useNotes();
   const actions = useItemActions();
   const noteId = Number(slug);
-  const path = pathTo(items, noteId);
+  // The server renders before the note list exists; this header can hydrate after it arrived.
+  // Building the path only once hydrated keeps both renders identical.
+  const hydrated = useSyncExternalStore(subscribeNothing, () => true, () => false);
+  const path = hydrated ? pathTo(items, noteId) : [];
   const note = path.at(-1);
   const folderId = note?.parentId ?? null;
 
