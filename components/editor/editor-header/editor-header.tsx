@@ -2,7 +2,7 @@
 
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
-import { Breadcrumbs, IconButton, Link, Stack, Tooltip } from "@mui/material";
+import { Breadcrumbs, IconButton, Link, Stack, Tooltip, Typography } from "@mui/material";
 import NoteAddOutlinedIcon from "@mui/icons-material/NoteAddOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import { useNotes } from "@/components/notes/notes-provider";
@@ -14,12 +14,13 @@ interface EditorHeaderProps {
 
 export const EditorHeader = ({ slug }: EditorHeaderProps) => {
   const router = useRouter();
-  const { items, createNote, deleteNote } = useNotes();
+  const { items, createItem, deleteNote } = useNotes();
   const noteId = Number(slug);
   const path = pathTo(items, noteId);
+  const folderId = path.at(-1)?.parentId ?? null;
 
   const handleDelete = async () => {
-    if (!window.confirm("Apagar esta nota e todas as subnotas?")) return;
+    if (!window.confirm("Apagar esta nota?")) return;
 
     await deleteNote(noteId);
     router.push("/");
@@ -36,24 +37,31 @@ export const EditorHeader = ({ slug }: EditorHeaderProps) => {
       }}
     >
       <Breadcrumbs>
-        {path.map((note, index) => (
-          <Link
-            component={NextLink}
-            underline="hover"
-            href={`/content/${note.id}`}
-            key={note.id}
-            sx={{
-              color: index === path.length - 1 ? "text.primary" : "inherit",
-            }}
-          >
-            {note.title}
-          </Link>
-        ))}
+        {path.map((item, index) =>
+          // Folders have no page, so they are plain text.
+          item.kind === "folder" ? (
+            <Typography key={item.id} color="inherit">
+              {item.title}
+            </Typography>
+          ) : (
+            <Link
+              component={NextLink}
+              underline="hover"
+              href={`/content/${item.id}`}
+              key={item.id}
+              sx={{
+                color: index === path.length - 1 ? "text.primary" : "inherit",
+              }}
+            >
+              {item.title}
+            </Link>
+          ),
+        )}
       </Breadcrumbs>
 
       <Stack direction="row" sx={{ ml: "auto" }}>
-        <Tooltip title="Nova subnota">
-          <IconButton size="small" onClick={() => createNote(noteId)}>
+        <Tooltip title="Nova nota nesta pasta">
+          <IconButton size="small" onClick={() => createItem(folderId, "note")}>
             <NoteAddOutlinedIcon fontSize="small" />
           </IconButton>
         </Tooltip>

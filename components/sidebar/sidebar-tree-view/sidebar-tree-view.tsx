@@ -33,6 +33,7 @@ import {
 import { DraggableTreeItem, ITEM_ID_ATTR } from "./draggable-tree-item";
 import { useNotes } from "@/components/notes/notes-provider";
 import { pathTo } from "@/lib/notes/notes-tree";
+import type { NoteKind } from "@/lib/api/notes-api";
 
 /** How long to hover over a collapsed item before it expands. */
 const AUTO_EXPAND_DELAY = 600;
@@ -42,14 +43,21 @@ type DropTarget = { id: string; position: DropPosition } | null;
 export const DndTreeContext = createContext<{
   activeId: string | null;
   dropTarget: DropTarget;
-}>({ activeId: null, dropTarget: null });
+  kindOf: (id: string) => NoteKind | undefined;
+  expand: (id: string) => void;
+}>({ activeId: null, dropTarget: null, kindOf: () => undefined, expand: () => {} });
 
-/** Top 25% = before, bottom 25% = after, middle = inside. */
+/**
+ * Folder: top 25% = before, bottom 25% = after, middle = inside.
+ * Note: top half = before, bottom half = after (notes hold nothing).
+ */
 const getDropPosition = (
   pointerY: number,
   rect: { top: number; height: number },
-) => {
+  kind: NoteKind | undefined,
+): DropPosition => {
   const offset = pointerY - rect.top;
+  if (kind !== "folder") return offset < rect.height / 2 ? "before" : "after";
   if (offset < rect.height * 0.25) return "before";
   if (offset > rect.height * 0.75) return "after";
   return "inside";
@@ -123,7 +131,7 @@ export const SidebarTreeView = () => {
 
     return {
       id: overId,
-      position: getDropPosition(y, row.getBoundingClientRect()),
+      position: getDropPosition(y, row.getBoundingClientRect(), findNode(items, overId)?.kind),
     };
   };
 
@@ -173,6 +181,11 @@ export const SidebarTreeView = () => {
 
   const activeNode = activeId ? findNode(items, activeId) : null;
 
+  const kindOf = (id: string) => notes.find((n) => String(n.id) === id)?.kind;
+
+  const expand = (id: string) =>
+    setExpandedItems((prev) => (prev.includes(id) ? prev : [...prev, id]));
+
   if (loading) return <CircularProgress size={20} sx={{ alignSelf: "center" }} />;
 
   if (error)
@@ -198,13 +211,16 @@ export const SidebarTreeView = () => {
       onDragEnd={handleDragEnd}
       onDragCancel={reset}
     >
-      <DndTreeContext.Provider value={{ activeId, dropTarget }}>
+      <DndTreeContext.Provider value={{ activeId, dropTarget, kindOf, expand }}>
         <RichTreeView
           items={items}
           expandedItems={expandedItems}
           onExpandedItemsChange={(_, ids) => setExpandedItems(ids)}
           selectedItems={slug ?? null}
-          onItemClick={(_, itemId) => router.push(`/content/${itemId}`)}
+          // A folder only expands/collapses (the tree does that); a note opens in the editor.
+          onItemClick={(_, itemId) => {
+            if (kindOf(itemId) === "note") router.push(`/content/${itemId}`);
+          }}
           slots={{ item: DraggableTreeItem }}
           sx={(theme) => ({
             "& [data-dragging]": { opacity: 0.4 },

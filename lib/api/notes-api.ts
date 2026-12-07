@@ -3,9 +3,13 @@ import type { Block, PartialBlock } from "@blocknote/core";
 /** Base URL of cognote-server. Override with NEXT_PUBLIC_API_URL in .env.local. */
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5208";
 
+/** Only folders hold other items; only notes have content. */
+export type NoteKind = "note" | "folder";
+
 export type NoteTreeItem = {
   id: number;
   parentId: number | null;
+  kind: NoteKind;
   title: string;
   sort: number;
 };
@@ -13,6 +17,7 @@ export type NoteTreeItem = {
 export type Note = {
   id: number;
   parentId: number | null;
+  kind: NoteKind;
   title: string;
   updatedAt: string;
   blocks: PartialBlock[];
@@ -55,13 +60,14 @@ export const notesApi = {
 
   get: (id: number) => request<Note>(`/notes/${id}`),
 
-  create: (parentId: number | null, title?: string) =>
-    request<{ id: number }>("/notes", send("POST", { parentId, title })),
+  /** `parentId` must be a folder, or null for the root. */
+  create: (parentId: number | null, kind: NoteKind, title?: string) =>
+    request<{ id: number }>("/notes", send("POST", { parentId, kind, title })),
 
   rename: (id: number, title: string) =>
     request<void>(`/notes/${id}/title`, send("PATCH", { title })),
 
-  /** Sends the whole editor document; the server replaces the note's blocks. */
+  /** Sends the whole editor document; the server replaces the note's content. */
   saveContent: (id: number, blocks: Block[]) =>
     request<void>(`/notes/${id}/content`, send("PUT", { blocks })),
 

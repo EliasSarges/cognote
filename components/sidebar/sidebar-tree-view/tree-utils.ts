@@ -1,9 +1,10 @@
-import type { NoteTreeItem } from "@/lib/api/notes-api";
+import type { NoteKind, NoteTreeItem } from "@/lib/api/notes-api";
 import { childrenOf } from "@/lib/notes/notes-tree";
 
 export type TreeNode = {
   id: string;
   label: string;
+  kind: NoteKind;
   children?: TreeNode[];
 };
 
@@ -19,6 +20,7 @@ export const buildTree = (
     return {
       id: String(item.id),
       label: item.title,
+      kind: item.kind,
       children: children.length ? children : undefined,
     };
   });
@@ -56,6 +58,9 @@ export const resolveMove = (
   if (!target) return null;
 
   if (position === "inside") {
+    // Only folders hold items.
+    if (target.kind !== "folder") return null;
+
     const children = childrenOf(items, targetId).filter((c) => c.id !== sourceId);
     return { parentId: targetId, index: children.length };
   }

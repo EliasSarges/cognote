@@ -10,7 +10,7 @@ import {
   type PropsWithChildren,
 } from "react";
 import { useRouter } from "next/navigation";
-import { notesApi, type NoteTreeItem } from "@/lib/api/notes-api";
+import { notesApi, type NoteKind, type NoteTreeItem } from "@/lib/api/notes-api";
 import { moveInList, subtreeIds } from "@/lib/notes/notes-tree";
 
 type NotesContextValue = {
@@ -18,17 +18,19 @@ type NotesContextValue = {
   loading: boolean;
   error: string | null;
   reload: () => Promise<void>;
-  /** Creates a note and opens it. */
-  createNote: (parentId: number | null) => Promise<void>;
+  /** Creates a note (and opens it) or a folder inside `parentId` (a folder, or null = root). */
+  createItem: (parentId: number | null, kind: NoteKind, title?: string) => Promise<number>;
   /** Updates the sidebar right away; the server call is the caller's job (debounced). */
   setLocalTitle: (id: number, title: string) => void;
+  /** Renames and saves right away; used for folders, which have no editor. */
+  renameItem: (id: number, title: string) => Promise<void>;
   moveNote: (id: number, parentId: number | null, index: number) => Promise<void>;
   deleteNote: (id: number) => Promise<void>;
 };
 
 const NotesContext = createContext<NotesContextValue | null>(null);
 
-/** Holds the workspace's note list, shared by the sidebar and the editor. */
+/** Holds the workspace's tree (notes and folders), shared by the sidebar and the editor. */
 export const NotesProvider = ({ children }: PropsWithChildren) => {
   const router = useRouter();
   const [items, setItems] = useState<NoteTreeItem[]>([]);
@@ -52,11 +54,12 @@ export const NotesProvider = ({ children }: PropsWithChildren) => {
     void reload();
   }, [reload]);
 
-  const createNote = useCallback(
-    async (parentId: number | null) => {
-      const { id } = await notesApi.create(parentId);
+  const createItem = useCallback(
+    async (parentId: number | null, kind: NoteKind, title?: string) => {
+      const { id } = await notesApi.create(parentId, kind, title);
       await reload();
-      router.push(`/content/${id}`);
+      if (kind === "note") router.push(`/content/${id}`);
+      return id;
     },
     [reload, router],
   );
@@ -64,6 +67,19 @@ export const NotesProvider = ({ children }: PropsWithChildren) => {
   const setLocalTitle = useCallback((id: number, title: string) => {
     setItems((prev) => prev.map((item) => (item.id === id ? { ...item, title } : item)));
   }, []);
+
+  const renameItem = useCallback(
+    async (id: number, title: string) => {
+      setLocalTitle(id, title);
+      try {
+        await notesApi.rename(id, title);
+      } finally {
+        // The server normalizes the title (trim, "Sem título").
+        await reload();
+      }
+    },
+    [reload, setLocalTitle],
+  );
 
   const moveNote = useCallback(
     async (id: number, parentId: number | null, index: number) => {
@@ -80,7 +96,7 @@ export const NotesProvider = ({ children }: PropsWithChildren) => {
 
   const deleteNote = useCallback(async (id: number) => {
     await notesApi.remove(id);
-    // Children are deleted by the server too.
+    // Everything inside a folder is deleted by the server too.
     setItems((prev) => {
       const gone = subtreeIds(prev, id);
       return prev.filter((item) => !gone.has(item.id));
@@ -88,8 +104,18 @@ export const NotesProvider = ({ children }: PropsWithChildren) => {
   }, []);
 
   const value = useMemo(
-    () => ({ items, loading, error, reload, createNote, setLocalTitle, moveNote, deleteNote }),
-    [items, loading, error, reload, createNote, setLocalTitle, moveNote, deleteNote],
+    () => ({
+      items,
+      loading,
+      error,
+      reload,
+      createItem,
+      setLocalTitle,
+      renameItem,
+      moveNote,
+      deleteNote,
+    }),
+    [items, loading, error, reload, createItem, setLocalTitle, renameItem, moveNote, deleteNote],
   );
 
   return <NotesContext.Provider value={value}>{children}</NotesContext.Provider>;

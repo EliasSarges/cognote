@@ -60,6 +60,9 @@ export const EditorContent = () => {
 
   if (note?.id !== noteId) return <CircularProgress size={24} />;
 
+  if (note.kind === "folder")
+    return <Typography color="text.secondary">Isto é uma pasta; abra uma nota dentro dela.</Typography>;
+
   // key: a different note gets a fresh editor with its own initial content.
   return <NoteEditor key={note.id} note={note} />;
 };
