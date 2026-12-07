@@ -1,12 +1,12 @@
 "use client";
 
-import NextLink from "next/link";
-import { Breadcrumbs, IconButton, Link, Stack, Tooltip, Typography } from "@mui/material";
+import { Breadcrumbs, IconButton, Stack, Tooltip, Typography } from "@mui/material";
 import NoteAddOutlinedIcon from "@mui/icons-material/NoteAddOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import { useNotes } from "@/components/notes/notes-provider";
 import { useItemActions } from "@/components/notes/use-item-actions";
 import { pathTo } from "@/lib/notes/notes-tree";
+import { FolderCrumb } from "./folder-crumb";
 
 interface EditorHeaderProps {
   slug: string;
@@ -31,24 +31,14 @@ export const EditorHeader = ({ slug }: EditorHeaderProps) => {
       }}
     >
       <Breadcrumbs>
-        {path.map((item, index) =>
-          // Folders have no page, so they are plain text.
+        {path.map((item) =>
+          // Folders list their contents; the last crumb is the open note itself.
           item.kind === "folder" ? (
-            <Typography key={item.id} color="inherit">
+            <FolderCrumb key={item.id} folder={item} currentNoteId={noteId} />
+          ) : (
+            <Typography key={item.id} color="text.primary">
               {item.title}
             </Typography>
-          ) : (
-            <Link
-              component={NextLink}
-              underline="hover"
-              href={`/content/${item.id}`}
-              key={item.id}
-              sx={{
-                color: index === path.length - 1 ? "text.primary" : "inherit",
-              }}
-            >
-              {item.title}
-            </Link>
           ),
         )}
       </Breadcrumbs>
