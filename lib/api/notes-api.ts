@@ -1,7 +1,7 @@
 import type { Block, PartialBlock } from "@blocknote/core";
 
-/** Base URL of cognote-server. Override with NEXT_PUBLIC_API_URL in .env.local. */
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5208";
+/** Same-origin proxy (app/api/[...path]/route.ts); it adds the API key on the server. */
+const API_URL = "/api";
 
 /** Only folders hold other items; only notes have content. */
 export type NoteKind = "note" | "folder";
