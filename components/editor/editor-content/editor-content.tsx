@@ -70,9 +70,18 @@ export const EditorContent = () => {
 type SaveStatus = "saved" | "saving" | "error";
 
 const NoteEditor = ({ note }: { note: Note }) => {
-  const { setLocalTitle } = useNotes();
+  const { items, setLocalTitle } = useNotes();
   const [title, setTitle] = useState(note.title === UNTITLED ? "" : note.title);
   const [status, setStatus] = useState<SaveStatus>("saved");
+
+  // Renamed elsewhere (sidebar menu): show the new title. Typing here updates the list to the
+  // same value, so it never resets what is being typed. Adjusts state during render, no effect.
+  const listTitle = items.find((item) => item.id === note.id)?.title;
+  const [syncedTitle, setSyncedTitle] = useState(listTitle);
+  if (listTitle !== undefined && listTitle !== syncedTitle) {
+    setSyncedTitle(listTitle);
+    if (listTitle !== (title.trim() || UNTITLED)) setTitle(listTitle === UNTITLED ? "" : listTitle);
+  }
 
   // BlockNote refuses an empty array; undefined starts with one empty paragraph.
   const editor = useCreateBlockNote({

@@ -4,24 +4,17 @@ import { useState, type ReactNode } from "react";
 import { Button, Stack } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import CreateNewFolderOutlinedIcon from "@mui/icons-material/CreateNewFolderOutlined";
-import { useNotes } from "@/components/notes/notes-provider";
+import { useItemActions } from "@/components/notes/use-item-actions";
 
 /** "Nova Nota" and "Nova Pasta", both at the workspace root. */
 export const SidebarNewNoteButton = () => {
-  const { createItem } = useNotes();
+  const actions = useItemActions();
   const [creating, setCreating] = useState(false);
 
   const create = async (kind: "note" | "folder") => {
-    let title: string | undefined;
-    if (kind === "folder") {
-      const name = window.prompt("Nome da pasta:");
-      if (name === null) return;
-      title = name;
-    }
-
     setCreating(true);
     try {
-      await createItem(null, kind, title);
+      await (kind === "note" ? actions.newNote(null) : actions.newFolder(null));
     } finally {
       setCreating(false);
     }

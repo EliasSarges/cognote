@@ -6,6 +6,7 @@ import { AppRouterCacheProvider } from "@mui/material-nextjs/v13-appRouter";
 import { Stack, ThemeProvider } from "@mui/material";
 import { Sidebar } from "@/components/sidebar/sidebar";
 import { NotesProvider } from "@/components/notes/notes-provider";
+import { DialogsProvider } from "@/components/dialogs/dialogs-provider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -37,13 +38,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         <AppRouterCacheProvider>
           <ThemeProvider theme={theme}>
-            <NotesProvider>
-              <Stack direction="row" sx={{ height: "100vh", width: "100vw" }}>
-                <Sidebar />
+            <DialogsProvider>
+              <NotesProvider>
+                <Stack direction="row" sx={{ height: "100vh", width: "100vw" }}>
+                  <Sidebar />
 
-                {children}
-              </Stack>
-            </NotesProvider>
+                  {children}
+                </Stack>
+              </NotesProvider>
+            </DialogsProvider>
           </ThemeProvider>
         </AppRouterCacheProvider>
       </body>

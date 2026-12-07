@@ -1,11 +1,11 @@
 "use client";
 
 import NextLink from "next/link";
-import { useRouter } from "next/navigation";
 import { Breadcrumbs, IconButton, Link, Stack, Tooltip, Typography } from "@mui/material";
 import NoteAddOutlinedIcon from "@mui/icons-material/NoteAddOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import { useNotes } from "@/components/notes/notes-provider";
+import { useItemActions } from "@/components/notes/use-item-actions";
 import { pathTo } from "@/lib/notes/notes-tree";
 
 interface EditorHeaderProps {
@@ -13,18 +13,12 @@ interface EditorHeaderProps {
 }
 
 export const EditorHeader = ({ slug }: EditorHeaderProps) => {
-  const router = useRouter();
-  const { items, createItem, deleteNote } = useNotes();
+  const { items } = useNotes();
+  const actions = useItemActions();
   const noteId = Number(slug);
   const path = pathTo(items, noteId);
-  const folderId = path.at(-1)?.parentId ?? null;
-
-  const handleDelete = async () => {
-    if (!window.confirm("Apagar esta nota?")) return;
-
-    await deleteNote(noteId);
-    router.push("/");
-  };
+  const note = path.at(-1);
+  const folderId = note?.parentId ?? null;
 
   return (
     <Stack
@@ -61,13 +55,13 @@ export const EditorHeader = ({ slug }: EditorHeaderProps) => {
 
       <Stack direction="row" sx={{ ml: "auto" }}>
         <Tooltip title="Nova nota nesta pasta">
-          <IconButton size="small" onClick={() => createItem(folderId, "note")}>
+          <IconButton size="small" onClick={() => actions.newNote(folderId)}>
             <NoteAddOutlinedIcon fontSize="small" />
           </IconButton>
         </Tooltip>
 
         <Tooltip title="Apagar nota">
-          <IconButton size="small" onClick={handleDelete}>
+          <IconButton size="small" disabled={!note} onClick={() => note && actions.remove(note)}>
             <DeleteOutlineIcon fontSize="small" />
           </IconButton>
         </Tooltip>
