@@ -5,6 +5,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { AppRouterCacheProvider } from "@mui/material-nextjs/v13-appRouter";
 import { Stack, ThemeProvider } from "@mui/material";
 import { Sidebar } from "@/components/sidebar/sidebar";
+import { NotesProvider } from "@/components/notes/notes-provider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -36,11 +37,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         <AppRouterCacheProvider>
           <ThemeProvider theme={theme}>
-            <Stack direction="row" sx={{ height: "100vh", width: "100vw" }}>
-              <Sidebar />
+            <NotesProvider>
+              <Stack direction="row" sx={{ height: "100vh", width: "100vw" }}>
+                <Sidebar />
 
-              {children}
-            </Stack>
+                {children}
+              </Stack>
+            </NotesProvider>
           </ThemeProvider>
         </AppRouterCacheProvider>
       </body>
