@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { Box, Stack, TextField } from "@mui/material";
 import { SidebarHeader } from "./sidebar-header";
 import { SidebarNewNoteButton } from "./sidebar-new-note-button";
@@ -20,7 +21,10 @@ export const Sidebar = () => {
 
       <SidebarSearch />
 
-      <SidebarTreeView />
+      {/* The tree reads the selected note from the URL, only known at runtime. */}
+      <Suspense>
+        <SidebarTreeView />
+      </Suspense>
 
       <Stack sx={{ mt: "auto" }}>
         <SidebarNewNoteButton />

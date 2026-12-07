@@ -1,3 +1,6 @@
+import type { NoteTreeItem } from "@/lib/api/notes-api";
+import { childrenOf } from "@/lib/notes/notes-tree";
+
 export type TreeNode = {
   id: string;
   label: string;
@@ -5,6 +8,20 @@ export type TreeNode = {
 };
 
 export type DropPosition = "before" | "after" | "inside";
+
+/** Builds the RichTreeView tree from the API's flat list. */
+export const buildTree = (
+  items: NoteTreeItem[],
+  parentId: number | null = null,
+): TreeNode[] =>
+  childrenOf(items, parentId).map((item) => {
+    const children = buildTree(items, item.id);
+    return {
+      id: String(item.id),
+      label: item.title,
+      children: children.length ? children : undefined,
+    };
+  });
 
 export const findNode = (nodes: TreeNode[], id: string): TreeNode | null => {
   for (const node of nodes) {
@@ -25,69 +42,29 @@ export const isSelfOrDescendant = (
   return ancestor ? findNode([ancestor], targetId) !== null : false;
 };
 
-const removeNode = (
-  nodes: TreeNode[],
-  id: string,
-): { tree: TreeNode[]; removed: TreeNode | null } => {
-  let removed: TreeNode | null = null;
-  const tree: TreeNode[] = [];
+/**
+ * Turns a drop ("before"/"after"/"inside" a row) into what the API expects:
+ * the new parent and the position among its children.
+ */
+export const resolveMove = (
+  items: NoteTreeItem[],
+  sourceId: number,
+  targetId: number,
+  position: DropPosition,
+): { parentId: number | null; index: number } | null => {
+  const target = items.find((item) => item.id === targetId);
+  if (!target) return null;
 
-  for (const node of nodes) {
-    if (node.id === id) {
-      removed = node;
-      continue;
-    }
-    if (node.children && !removed) {
-      const result = removeNode(node.children, id);
-      if (result.removed) {
-        removed = result.removed;
-        tree.push({ ...node, children: result.tree });
-        continue;
-      }
-    }
-    tree.push(node);
+  if (position === "inside") {
+    const children = childrenOf(items, targetId).filter((c) => c.id !== sourceId);
+    return { parentId: targetId, index: children.length };
   }
 
-  return { tree, removed };
-};
+  const siblings = childrenOf(items, target.parentId).filter((s) => s.id !== sourceId);
+  const targetIndex = siblings.findIndex((s) => s.id === targetId);
 
-const insertNode = (
-  nodes: TreeNode[],
-  targetId: string,
-  position: DropPosition,
-  node: TreeNode,
-): TreeNode[] => {
-  const index = nodes.findIndex((n) => n.id === targetId);
-
-  if (index !== -1) {
-    if (position === "inside") {
-      const target = nodes[index];
-      const next = [...nodes];
-      next[index] = { ...target, children: [...(target.children ?? []), node] };
-      return next;
-    }
-    const next = [...nodes];
-    next.splice(position === "before" ? index : index + 1, 0, node);
-    return next;
-  }
-
-  return nodes.map((n) =>
-    n.children
-      ? { ...n, children: insertNode(n.children, targetId, position, node) }
-      : n,
-  );
-};
-
-export const moveNode = (
-  nodes: TreeNode[],
-  sourceId: string,
-  targetId: string,
-  position: DropPosition,
-): TreeNode[] => {
-  if (isSelfOrDescendant(nodes, sourceId, targetId)) return nodes;
-
-  const { tree, removed } = removeNode(nodes, sourceId);
-  if (!removed) return nodes;
-
-  return insertNode(tree, targetId, position, removed);
+  return {
+    parentId: target.parentId,
+    index: position === "before" ? targetIndex : targetIndex + 1,
+  };
 };

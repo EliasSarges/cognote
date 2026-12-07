@@ -5,9 +5,11 @@ import {
   useContext,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
 } from "react";
+import { useParams, useRouter } from "next/navigation";
 import {
   DndContext,
   DragOverlay,
@@ -19,31 +21,18 @@ import {
   type DragMoveEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
-import { Box } from "@mui/material";
+import { Box, CircularProgress, Typography } from "@mui/material";
 import { RichTreeView, TreeItem, type TreeItemProps } from "@mui/x-tree-view";
 import {
+  buildTree,
   findNode,
   isSelfOrDescendant,
-  moveNode,
+  resolveMove,
   type DropPosition,
-  type TreeNode,
 } from "./tree-utils";
 import { DraggableTreeItem, ITEM_ID_ATTR } from "./draggable-tree-item";
-
-const INITIAL_ITEMS: TreeNode[] = [
-  {
-    id: "1",
-    label: "Note 1",
-    children: [
-      { id: "1-1", label: "Subnote 1" },
-      { id: "1-2", label: "Subnote 2" },
-    ],
-  },
-  { id: "2", label: "Note 2" },
-  { id: "3", label: "Note 3" },
-];
-
-/** Marks each row's content element so the drop target can be found under the pointer. */
+import { useNotes } from "@/components/notes/notes-provider";
+import { pathTo } from "@/lib/notes/notes-tree";
 
 /** How long to hover over a collapsed item before it expands. */
 const AUTO_EXPAND_DELAY = 600;
@@ -68,8 +57,22 @@ const getDropPosition = (
 
 export const SidebarTreeView = () => {
   const dndId = useId();
-  const [items, setItems] = useState<TreeNode[]>(INITIAL_ITEMS);
+  const router = useRouter();
+  const { slug } = useParams<{ slug?: string }>();
+  const { items: notes, loading, error, moveNote } = useNotes();
+  const items = useMemo(() => buildTree(notes), [notes]);
   const [expandedItems, setExpandedItems] = useState<string[]>([]);
+
+  // Expand the ancestors of the open note so it is visible in the tree.
+  // Adjusts state during render when the selected note changes (no effect needed).
+  const [revealedSlug, setRevealedSlug] = useState<string | undefined>();
+  if (slug !== revealedSlug && notes.some((n) => String(n.id) === slug)) {
+    setRevealedSlug(slug);
+    const ancestors = pathTo(notes, Number(slug))
+      .slice(0, -1)
+      .map((n) => String(n.id));
+    setExpandedItems((prev) => [...new Set([...prev, ...ancestors])]);
+  }
   const [activeId, setActiveId] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<DropTarget>(null);
   const expandTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -152,8 +155,12 @@ export const SidebarTreeView = () => {
     const sourceId = String(event.active.id);
     const target = resolveDropTarget(sourceId, event);
 
-    if (target) {
-      setItems((prev) => moveNode(prev, sourceId, target.id, target.position));
+    const move = target
+      ? resolveMove(notes, Number(sourceId), Number(target.id), target.position)
+      : null;
+
+    if (target && move) {
+      void moveNote(Number(sourceId), move.parentId, move.index);
 
       if (target.position === "inside") {
         setExpandedItems((prev) =>
@@ -165,6 +172,22 @@ export const SidebarTreeView = () => {
   };
 
   const activeNode = activeId ? findNode(items, activeId) : null;
+
+  if (loading) return <CircularProgress size={20} sx={{ alignSelf: "center" }} />;
+
+  if (error)
+    return (
+      <Typography variant="body2" color="error">
+        Não foi possível carregar as notas: {error}
+      </Typography>
+    );
+
+  if (!items.length)
+    return (
+      <Typography variant="body2" color="text.secondary">
+        Nenhuma nota ainda.
+      </Typography>
+    );
 
   return (
     <DndContext
@@ -180,6 +203,8 @@ export const SidebarTreeView = () => {
           items={items}
           expandedItems={expandedItems}
           onExpandedItemsChange={(_, ids) => setExpandedItems(ids)}
+          selectedItems={slug ?? null}
+          onItemClick={(_, itemId) => router.push(`/content/${itemId}`)}
           slots={{ item: DraggableTreeItem }}
           sx={(theme) => ({
             "& [data-dragging]": { opacity: 0.4 },
