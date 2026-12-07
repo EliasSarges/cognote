@@ -8,6 +8,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type MouseEvent,
 } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -31,6 +32,7 @@ import {
   type DropPosition,
 } from "./tree-utils";
 import { DraggableTreeItem, ITEM_ID_ATTR } from "./draggable-tree-item";
+import { ItemMenu } from "./item-menu";
 import { useNotes } from "@/components/notes/notes-provider";
 import { pathTo } from "@/lib/notes/notes-tree";
 import type { NoteKind } from "@/lib/api/notes-api";
@@ -43,9 +45,17 @@ type DropTarget = { id: string; position: DropPosition } | null;
 export const DndTreeContext = createContext<{
   activeId: string | null;
   dropTarget: DropTarget;
+  /** Row with the right-click menu open, highlighted while the menu is up. */
+  contextMenuId: string | null;
   kindOf: (id: string) => NoteKind | undefined;
   expand: (id: string) => void;
-}>({ activeId: null, dropTarget: null, kindOf: () => undefined, expand: () => {} });
+}>({
+  activeId: null,
+  dropTarget: null,
+  contextMenuId: null,
+  kindOf: () => undefined,
+  expand: () => {},
+});
 
 /**
  * Folder: top 25% = before, bottom 25% = after, middle = inside.
@@ -186,84 +196,128 @@ export const SidebarTreeView = () => {
   const expand = (id: string) =>
     setExpandedItems((prev) => (prev.includes(id) ? prev : [...prev, id]));
 
-  if (loading) return <CircularProgress size={20} sx={{ alignSelf: "center" }} />;
+  // Right-click menu: on a row it acts on that item; on empty space, on the root.
+  const [contextMenu, setContextMenu] = useState<{
+    top: number;
+    left: number;
+    itemId: string | null;
+  } | null>(null);
 
-  if (error)
-    return (
-      <Typography variant="body2" color="error">
-        Não foi possível carregar as notas: {error}
-      </Typography>
-    );
+  const handleContextMenu = (e: MouseEvent) => {
+    e.preventDefault();
+    const row = (e.target as HTMLElement).closest(`[${ITEM_ID_ATTR}]`);
+    setContextMenu({
+      top: e.clientY,
+      left: e.clientX,
+      itemId: row?.getAttribute(ITEM_ID_ATTR) ?? null,
+    });
+  };
 
-  if (!items.length)
+  const contextItem = contextMenu?.itemId
+    ? (notes.find((n) => String(n.id) === contextMenu.itemId) ?? null)
+    : null;
+
+  const content = (() => {
+    if (loading) return <CircularProgress size={20} sx={{ alignSelf: "center" }} />;
+
+    if (error)
+      return (
+        <Typography variant="body2" color="error">
+          Não foi possível carregar as notas: {error}
+        </Typography>
+      );
+
+    if (!items.length)
+      return (
+        <Typography variant="body2" color="text.secondary">
+          Nenhuma nota ainda.
+        </Typography>
+      );
+
     return (
-      <Typography variant="body2" color="text.secondary">
-        Nenhuma nota ainda.
-      </Typography>
+      <DndContext
+        id={dndId}
+        sensors={sensors}
+        onDragStart={handleDragStart}
+        onDragMove={handleDragMove}
+        onDragEnd={handleDragEnd}
+        onDragCancel={reset}
+      >
+        <DndTreeContext.Provider
+          value={{ activeId, dropTarget, contextMenuId: contextMenu?.itemId ?? null, kindOf, expand }}
+        >
+          <RichTreeView
+            items={items}
+            expandedItems={expandedItems}
+            onExpandedItemsChange={(_, ids) => setExpandedItems(ids)}
+            selectedItems={slug ?? null}
+            // A folder only expands/collapses (the tree does that); a note opens in the editor.
+            onItemClick={(_, itemId) => {
+              if (kindOf(itemId) === "note") router.push(`/content/${itemId}`);
+            }}
+            slots={{ item: DraggableTreeItem }}
+            sx={(theme) => ({
+              "& [data-dragging]": { opacity: 0.4 },
+              "& [data-context-menu]": { backgroundColor: theme.palette.action.hover },
+              "& [data-drop-position='inside']": {
+                outline: `2px solid ${theme.palette.primary.main}`,
+                outlineOffset: -2,
+                backgroundColor: theme.palette.action.hover,
+              },
+              "& [data-drop-position='before'], & [data-drop-position='after']": {
+                "&::after": {
+                  content: '""',
+                  position: "absolute",
+                  left: "calc(var(--TreeView-itemChildrenIndentation) * var(--TreeView-itemDepth))",
+                  right: 0,
+                  height: 2,
+                  backgroundColor: theme.palette.primary.main,
+                  pointerEvents: "none",
+                },
+              },
+              "& [data-drop-position='before']::after": { top: -1 },
+              "& [data-drop-position='after']::after": { bottom: -1 },
+            })}
+          />
+        </DndTreeContext.Provider>
+
+        <DragOverlay dropAnimation={null}>
+          {activeNode ? (
+            <Box
+              sx={{
+                px: 1.5,
+                py: 0.5,
+                borderRadius: 1,
+                bgcolor: "background.paper",
+                boxShadow: 3,
+                fontSize: "0.875rem",
+                width: "fit-content",
+                cursor: "grabbing",
+              }}
+            >
+              {activeNode.label}
+            </Box>
+          ) : null}
+        </DragOverlay>
+      </DndContext>
     );
+  })();
 
   return (
-    <DndContext
-      id={dndId}
-      sensors={sensors}
-      onDragStart={handleDragStart}
-      onDragMove={handleDragMove}
-      onDragEnd={handleDragEnd}
-      onDragCancel={reset}
+    // Fills the free space of the sidebar, so a right click below the last item still works.
+    <Box
+      onContextMenu={handleContextMenu}
+      sx={{ flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexDirection: "column" }}
     >
-      <DndTreeContext.Provider value={{ activeId, dropTarget, kindOf, expand }}>
-        <RichTreeView
-          items={items}
-          expandedItems={expandedItems}
-          onExpandedItemsChange={(_, ids) => setExpandedItems(ids)}
-          selectedItems={slug ?? null}
-          // A folder only expands/collapses (the tree does that); a note opens in the editor.
-          onItemClick={(_, itemId) => {
-            if (kindOf(itemId) === "note") router.push(`/content/${itemId}`);
-          }}
-          slots={{ item: DraggableTreeItem }}
-          sx={(theme) => ({
-            "& [data-dragging]": { opacity: 0.4 },
-            "& [data-drop-position='inside']": {
-              outline: `2px solid ${theme.palette.primary.main}`,
-              outlineOffset: -2,
-              backgroundColor: theme.palette.action.hover,
-            },
-            "& [data-drop-position='before'], & [data-drop-position='after']": {
-              "&::after": {
-                content: '""',
-                position: "absolute",
-                left: "calc(var(--TreeView-itemChildrenIndentation) * var(--TreeView-itemDepth))",
-                right: 0,
-                height: 2,
-                backgroundColor: theme.palette.primary.main,
-                pointerEvents: "none",
-              },
-            },
-            "& [data-drop-position='before']::after": { top: -1 },
-            "& [data-drop-position='after']::after": { bottom: -1 },
-          })}
-        />
-      </DndTreeContext.Provider>
+      {content}
 
-      <DragOverlay dropAnimation={null}>
-        {activeNode ? (
-          <Box
-            sx={{
-              px: 1.5,
-              py: 0.5,
-              borderRadius: 1,
-              bgcolor: "background.paper",
-              boxShadow: 3,
-              fontSize: "0.875rem",
-              width: "fit-content",
-              cursor: "grabbing",
-            }}
-          >
-            {activeNode.label}
-          </Box>
-        ) : null}
-      </DragOverlay>
-    </DndContext>
+      <ItemMenu
+        item={contextItem}
+        open={contextMenu !== null}
+        anchorPosition={contextMenu ? { top: contextMenu.top, left: contextMenu.left } : undefined}
+        onClose={() => setContextMenu(null)}
+        onFolderFilled={(id) => expand(String(id))}
+      />
+    </Box>
   );
 };
