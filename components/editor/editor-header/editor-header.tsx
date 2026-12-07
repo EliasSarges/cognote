@@ -1,17 +1,29 @@
-import { Breadcrumbs, Link, Stack } from "@mui/material";
+"use client";
+
+import NextLink from "next/link";
+import { useRouter } from "next/navigation";
+import { Breadcrumbs, IconButton, Link, Stack, Tooltip } from "@mui/material";
+import NoteAddOutlinedIcon from "@mui/icons-material/NoteAddOutlined";
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
+import { useNotes } from "@/components/notes/notes-provider";
+import { pathTo } from "@/lib/notes/notes-tree";
 
 interface EditorHeaderProps {
   slug: string;
 }
 
 export const EditorHeader = ({ slug }: EditorHeaderProps) => {
-  console.log({ slug });
+  const router = useRouter();
+  const { items, createNote, deleteNote } = useNotes();
+  const noteId = Number(slug);
+  const path = pathTo(items, noteId);
 
-  const items = [
-    { href: ".NET", label: ".NET" },
-    { href: "Async", label: "Async" },
-    { href: "task-vs-value", label: "Task vs Value" },
-  ];
+  const handleDelete = async () => {
+    if (!window.confirm("Apagar esta nota e todas as subnotas?")) return;
+
+    await deleteNote(noteId);
+    router.push("/");
+  };
 
   return (
     <Stack
@@ -24,19 +36,34 @@ export const EditorHeader = ({ slug }: EditorHeaderProps) => {
       }}
     >
       <Breadcrumbs>
-        {items.map((item, index) => (
+        {path.map((note, index) => (
           <Link
+            component={NextLink}
             underline="hover"
-            href={item.href}
-            key={index}
+            href={`/content/${note.id}`}
+            key={note.id}
             sx={{
-              color: index === items.length - 1 ? "text.primary" : "inherit",
+              color: index === path.length - 1 ? "text.primary" : "inherit",
             }}
           >
-            {item.label}
+            {note.title}
           </Link>
         ))}
       </Breadcrumbs>
+
+      <Stack direction="row" sx={{ ml: "auto" }}>
+        <Tooltip title="Nova subnota">
+          <IconButton size="small" onClick={() => createNote(noteId)}>
+            <NoteAddOutlinedIcon fontSize="small" />
+          </IconButton>
+        </Tooltip>
+
+        <Tooltip title="Apagar nota">
+          <IconButton size="small" onClick={handleDelete}>
+            <DeleteOutlineIcon fontSize="small" />
+          </IconButton>
+        </Tooltip>
+      </Stack>
     </Stack>
   );
 };
