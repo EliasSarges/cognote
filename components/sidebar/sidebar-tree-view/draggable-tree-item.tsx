@@ -8,6 +8,7 @@ import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
 import { DndTreeContext } from "./sidebar-tree-view";
 import { ItemMenu } from "./item-menu";
 import { useNotes } from "@/components/notes/notes-provider";
+import { normalizeForSearch } from "@/lib/notes/notes-tree";
 
 type ContentSlotProps = NonNullable<TreeItemProps["slotProps"]>["content"];
 
@@ -34,7 +35,7 @@ export const DraggableTreeItem = (props: TreeItemProps) => {
             <DescriptionOutlinedIcon fontSize="small" sx={{ color: "text.secondary" }} />
           )}
           <Box component="span" sx={{ flexGrow: 1, overflow: "hidden", textOverflow: "ellipsis" }}>
-            {label}
+            <HighlightedTitle title={String(label)} />
           </Box>
           <ActionsButton itemId={Number(itemId)} />
         </Stack>
@@ -51,6 +52,30 @@ export const DraggableTreeItem = (props: TreeItemProps) => {
         } as ContentSlotProps,
       }}
     />
+  );
+};
+
+/** The title with the part that matches the sidebar search marked. */
+const HighlightedTitle = ({ title }: { title: string }) => {
+  const { search } = useNotes();
+  const needle = normalizeForSearch(search.trim());
+  // normalizeForSearch keeps one char per char, so the index is valid in the original title.
+  const start = needle ? normalizeForSearch(title).indexOf(needle) : -1;
+
+  if (start < 0) return title;
+
+  const end = start + needle.length;
+  return (
+    <>
+      {title.slice(0, start)}
+      <Box
+        component="mark"
+        sx={{ bgcolor: "primary.light", color: "inherit", borderRadius: 0.5, px: 0.25 }}
+      >
+        {title.slice(start, end)}
+      </Box>
+      {title.slice(end)}
+    </>
   );
 };
 

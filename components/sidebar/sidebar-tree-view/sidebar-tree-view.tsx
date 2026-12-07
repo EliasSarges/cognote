@@ -34,7 +34,7 @@ import {
 import { DraggableTreeItem, ITEM_ID_ATTR } from "./draggable-tree-item";
 import { ItemMenu } from "./item-menu";
 import { useNotes } from "@/components/notes/notes-provider";
-import { pathTo } from "@/lib/notes/notes-tree";
+import { pathTo, searchByTitle } from "@/lib/notes/notes-tree";
 import type { NoteKind } from "@/lib/api/notes-api";
 
 /** How long to hover over a collapsed item before it expands. */
@@ -77,9 +77,28 @@ export const SidebarTreeView = () => {
   const dndId = useId();
   const router = useRouter();
   const { slug } = useParams<{ slug?: string }>();
-  const { items: notes, loading, error, moveNote } = useNotes();
-  const items = useMemo(() => buildTree(notes), [notes]);
+  const { items: notes, loading, error, moveNote, search } = useNotes();
+
+  // While searching, only the matches and the folders leading to them are shown.
+  const visibleIds = useMemo(() => searchByTitle(notes, search), [notes, search]);
+  const items = useMemo(
+    () => buildTree(visibleIds ? notes.filter((n) => visibleIds.has(n.id)) : notes),
+    [notes, visibleIds],
+  );
   const [expandedItems, setExpandedItems] = useState<string[]>([]);
+
+  // Search results start with every folder open; the normal expansion is kept for later.
+  // Recomputed during render when the result set changes (no effect needed).
+  const [searchExpanded, setSearchExpanded] = useState<string[]>([]);
+  const [expandedFor, setExpandedFor] = useState<Set<number> | null>(null);
+  if (visibleIds !== expandedFor) {
+    setExpandedFor(visibleIds);
+    setSearchExpanded(
+      notes.filter((n) => n.kind === "folder" && visibleIds?.has(n.id)).map((n) => String(n.id)),
+    );
+  }
+  const shownExpanded = visibleIds ? searchExpanded : expandedItems;
+  const setShownExpanded = visibleIds ? setSearchExpanded : setExpandedItems;
 
   // Expand the ancestors of the open note so it is visible in the tree.
   // Adjusts state during render when the selected note changes (no effect needed).
@@ -160,9 +179,9 @@ export const SidebarTreeView = () => {
     if (!target || target.position !== "inside") return;
 
     const overNode = findNode(items, target.id);
-    if (overNode?.children?.length && !expandedItems.includes(target.id)) {
+    if (overNode?.children?.length && !shownExpanded.includes(target.id)) {
       expandTimer.current = setTimeout(() => {
-        setExpandedItems((prev) =>
+        setShownExpanded((prev) =>
           prev.includes(target.id) ? prev : [...prev, target.id],
         );
       }, AUTO_EXPAND_DELAY);
@@ -181,7 +200,7 @@ export const SidebarTreeView = () => {
       void moveNote(Number(sourceId), move.parentId, move.index);
 
       if (target.position === "inside") {
-        setExpandedItems((prev) =>
+        setShownExpanded((prev) =>
           prev.includes(target.id) ? prev : [...prev, target.id],
         );
       }
@@ -194,7 +213,7 @@ export const SidebarTreeView = () => {
   const kindOf = (id: string) => notes.find((n) => String(n.id) === id)?.kind;
 
   const expand = (id: string) =>
-    setExpandedItems((prev) => (prev.includes(id) ? prev : [...prev, id]));
+    setShownExpanded((prev) => (prev.includes(id) ? prev : [...prev, id]));
 
   // Right-click menu: on a row it acts on that item; on empty space, on the root.
   const [contextMenu, setContextMenu] = useState<{
@@ -230,7 +249,7 @@ export const SidebarTreeView = () => {
     if (!items.length)
       return (
         <Typography variant="body2" color="text.secondary">
-          Nenhuma nota ainda.
+          {visibleIds ? `Nada encontrado para "${search.trim()}".` : "Nenhuma nota ainda."}
         </Typography>
       );
 
@@ -248,8 +267,8 @@ export const SidebarTreeView = () => {
         >
           <RichTreeView
             items={items}
-            expandedItems={expandedItems}
-            onExpandedItemsChange={(_, ids) => setExpandedItems(ids)}
+            expandedItems={shownExpanded}
+            onExpandedItemsChange={(_, ids) => setShownExpanded(ids)}
             selectedItems={slug ?? null}
             // A folder only expands/collapses (the tree does that); a note opens in the editor.
             onItemClick={(_, itemId) => {

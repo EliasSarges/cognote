@@ -26,6 +26,9 @@ type NotesContextValue = {
   renameItem: (id: number, title: string) => Promise<void>;
   moveNote: (id: number, parentId: number | null, index: number) => Promise<void>;
   deleteNote: (id: number) => Promise<void>;
+  /** Text typed in the sidebar search; filters the tree by title. */
+  search: string;
+  setSearch: (search: string) => void;
 };
 
 const NotesContext = createContext<NotesContextValue | null>(null);
@@ -36,6 +39,7 @@ export const NotesProvider = ({ children }: PropsWithChildren) => {
   const [items, setItems] = useState<NoteTreeItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
 
   const reload = useCallback(async () => {
     try {
@@ -114,8 +118,21 @@ export const NotesProvider = ({ children }: PropsWithChildren) => {
       renameItem,
       moveNote,
       deleteNote,
+      search,
+      setSearch,
     }),
-    [items, loading, error, reload, createItem, setLocalTitle, renameItem, moveNote, deleteNote],
+    [
+      items,
+      loading,
+      error,
+      reload,
+      createItem,
+      setLocalTitle,
+      renameItem,
+      moveNote,
+      deleteNote,
+      search,
+    ],
   );
 
   return <NotesContext.Provider value={value}>{children}</NotesContext.Provider>;

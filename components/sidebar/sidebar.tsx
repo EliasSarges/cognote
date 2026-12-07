@@ -1,7 +1,8 @@
 import { Suspense } from "react";
-import { Box, Stack, TextField } from "@mui/material";
+import { Stack } from "@mui/material";
 import { SidebarHeader } from "./sidebar-header";
 import { SidebarNewNoteButton } from "./sidebar-new-note-button";
+import { SidebarSearch } from "./sidebar-search";
 import { SidebarTreeView } from "./sidebar-tree-view/sidebar-tree-view";
 
 export const Sidebar = () => {
@@ -32,36 +33,5 @@ export const Sidebar = () => {
         <SidebarNewNoteButton />
       </Stack>
     </Stack>
-  );
-};
-
-export const SidebarSearch = () => {
-  return (
-    <TextField
-      size="small"
-      placeholder="Buscar Notas"
-      slotProps={{
-        input: {
-          endAdornment: <SearchShortcut />,
-        },
-      }}
-    />
-  );
-};
-
-const SearchShortcut = () => {
-  return (
-    <Box
-      sx={{
-        fontSize: "0.7rem",
-        color: "text.secondary",
-        textWrap: "nowrap",
-        bgcolor: "divider",
-        borderRadius: "0.25rem",
-        px: 1,
-      }}
-    >
-      Ctrl + K
-    </Box>
   );
 };

@@ -61,3 +61,33 @@ export const moveInList = (
       : item,
   );
 };
+
+/** Lowercase without accents, one output char per input char, so match positions line up. */
+export const normalizeForSearch = (text: string) =>
+  Array.from(text, (char) => {
+    const plain = char.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+    return plain.length === 1 ? plain : char.toLowerCase();
+  }).join("");
+
+/**
+ * Items whose title contains `query` (ignoring case and accents), plus every folder
+ * on the way to them, so the filtered tree keeps its shape. Null when the query is blank.
+ */
+export const searchByTitle = (items: NoteTreeItem[], query: string): Set<number> | null => {
+  const needle = normalizeForSearch(query.trim());
+  if (!needle) return null;
+
+  const byId = new Map(items.map((item) => [item.id, item]));
+  const visible = new Set<number>();
+
+  for (const item of items) {
+    if (!normalizeForSearch(item.title).includes(needle)) continue;
+
+    for (let current: NoteTreeItem | undefined = item; current && !visible.has(current.id); ) {
+      visible.add(current.id);
+      current = current.parentId === null ? undefined : byId.get(current.parentId);
+    }
+  }
+
+  return visible;
+};
