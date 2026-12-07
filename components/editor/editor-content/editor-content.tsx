@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { useCreateBlockNote } from "@blocknote/react";
+import { BlockNoteContext, useCreateBlockNote } from "@blocknote/react";
 import { BlockNoteView, lightDefaultTheme, Theme } from "@blocknote/mantine";
 import "@blocknote/mantine/style.css";
 import "@blocknote/core/fonts/inter.css";
@@ -129,14 +129,17 @@ const NoteEditor = ({ note }: { note: Note }) => {
         </Typography>
       </Stack>
 
-      <BlockNoteView
-        editor={editor}
-        theme={theme}
-        onChange={() => {
-          setStatus("saving");
-          saveContent();
-        }}
-      />
+      {/* With a custom theme, BlockNote picks light/dark from the OS; the app is light only. */}
+      <BlockNoteContext.Provider value={{ colorSchemePreference: "light" }}>
+        <BlockNoteView
+          editor={editor}
+          theme={theme}
+          onChange={() => {
+            setStatus("saving");
+            saveContent();
+          }}
+        />
+      </BlockNoteContext.Provider>
     </Stack>
   );
 };
