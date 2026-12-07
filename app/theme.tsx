@@ -32,6 +32,8 @@ export default createTheme({
     action: {
       hover: palette.hover,
       selected: palette.selected,
+      // Selected rows/items are tinted with the accent; the default 0.08 was too faint.
+      selectedOpacity: 0.16,
     },
   },
   components: {

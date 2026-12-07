@@ -1,7 +1,9 @@
 /* Keep in sync with app/palette.ts */
 :root {
-  --background: #fbf9f6;
-  --foreground: #2b2622;
+  /* Light only: the app has no dark theme yet, so native controls stay light too. */
+  color-scheme: light;
+  --background: #f0ebe3;
+  --foreground: #29231e;
 }
 
 body {

@@ -277,6 +277,11 @@ export const SidebarTreeView = () => {
             slots={{ item: DraggableTreeItem }}
             sx={(theme) => ({
               "& [data-dragging]": { opacity: 0.4 },
+              // The open note: accent text on the accent tint.
+              "& .MuiTreeItem-content.Mui-selected": {
+                color: theme.palette.primary.dark,
+                fontWeight: 500,
+              },
               "& [data-context-menu]": { backgroundColor: theme.palette.action.hover },
               "& [data-drop-position='inside']": {
                 outline: `2px solid ${theme.palette.primary.main}`,

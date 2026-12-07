@@ -1,18 +1,19 @@
 /**
  * "Papel" palette: warm paper neutrals with a terracotta accent.
  * Single source of truth for the MUI theme and the BlockNote editor theme.
+ * Keep `background` and `text` in sync with app/globals.css.
  */
 export const palette = {
-  background: "#FBF9F6",
-  paper: "#FDFCFA",
-  sidebar: "#F3EFE9",
-  input: "#EAE5DD",
-  border: "#E3DCD2",
-  text: "#2B2622",
-  textSecondary: "#857B71",
-  accent: "#B9562F",
-  accentHover: "#A04A28",
-  accentSoft: "#F4DFD3",
-  hover: "#EFEAE3",
-  selected: "#EDE6DC",
+  background: "#F0EBE3",
+  paper: "#F7F3ED",
+  sidebar: "#E6DFD4",
+  input: "#DDD5C8",
+  border: "#D3C9BA",
+  text: "#29231E",
+  textSecondary: "#74695E",
+  accent: "#C04A22",
+  accentHover: "#A23C1A",
+  accentSoft: "#EFC9B8",
+  hover: "#E4DCD0",
+  selected: "#DED3C4",
 } as const;
