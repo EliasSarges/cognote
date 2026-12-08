@@ -48,7 +48,11 @@ const forward = async (
       redirect: "error",
       cache: "no-store",
     });
-  } catch {
+  } catch (error) {
+    // fetch hides the real reason (DNS, TLS, refused, redirect) in `cause`; log both for the host's logs.
+    // Only the origin is logged: the path may carry ids and the headers carry the key.
+    const cause = error instanceof Error ? error.cause : undefined;
+    console.error(`[api proxy] ${request.method} ${target.origin} failed:`, error, cause);
     return problem(502, "API indisponível", "Não foi possível falar com o servidor.");
   }
 
