@@ -20,6 +20,13 @@ const problem = (status: number, title: string, detail: string) =>
     headers: { "Content-Type": "application/problem+json" },
   });
 
+/** Short, secret-free description of a failed fetch: the error code when there is one, else the message. */
+const failureReason = (error: unknown): string => {
+  if (error && typeof error === "object" && "code" in error && typeof error.code === "string")
+    return error.code;
+  return error instanceof Error ? error.message : String(error);
+};
+
 const forward = async (
   request: Request,
   { params }: RouteContext<"/api/[...path]">,
@@ -53,7 +60,8 @@ const forward = async (
     // Only the origin is logged: the path may carry ids and the headers carry the key.
     const cause = error instanceof Error ? error.cause : undefined;
     console.error(`[api proxy] ${request.method} ${target.origin} failed:`, error, cause);
-    return problem(502, "API indisponível", "Não foi possível falar com o servidor.");
+    // The reason (e.g. ENOTFOUND, UND_ERR_CONNECT_TIMEOUT) carries no secrets and saves a trip to the logs.
+    return problem(502, "API indisponível", `Não foi possível falar com o servidor (${failureReason(cause ?? error)}).`);
   }
 
   const responseHeaders = new Headers();
