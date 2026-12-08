@@ -18,6 +18,11 @@ type NotesContextValue = {
   loading: boolean;
   error: string | null;
   reload: () => Promise<void>;
+  /** Fetches the list again and bumps `revision`, so the open note is fetched again too. */
+  refresh: () => Promise<void>;
+  refreshing: boolean;
+  /** Changes on every refresh; data loaded elsewhere (the open note) depends on it. */
+  revision: number;
   /** Creates a note (and opens it) or a folder inside `parentId` (a folder, or null = root). */
   createItem: (parentId: number | null, kind: NoteKind, title?: string) => Promise<number>;
   /** Updates the sidebar right away; the server call is the caller's job (debounced). */
@@ -56,6 +61,19 @@ export const NotesProvider = ({ children }: PropsWithChildren) => {
     // Initial load; reload sets state only after the request resolves.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void reload();
+  }, [reload]);
+
+  const [refreshing, setRefreshing] = useState(false);
+  const [revision, setRevision] = useState(0);
+
+  const refresh = useCallback(async () => {
+    setRefreshing(true);
+    setRevision((r) => r + 1);
+    try {
+      await reload();
+    } finally {
+      setRefreshing(false);
+    }
   }, [reload]);
 
   const createItem = useCallback(
@@ -113,6 +131,9 @@ export const NotesProvider = ({ children }: PropsWithChildren) => {
       loading,
       error,
       reload,
+      refresh,
+      refreshing,
+      revision,
       createItem,
       setLocalTitle,
       renameItem,
@@ -126,6 +147,9 @@ export const NotesProvider = ({ children }: PropsWithChildren) => {
       loading,
       error,
       reload,
+      refresh,
+      refreshing,
+      revision,
       createItem,
       setLocalTitle,
       renameItem,

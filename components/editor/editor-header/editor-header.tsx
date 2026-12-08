@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import {
   Breadcrumbs,
+  CircularProgress,
   IconButton,
   Skeleton,
   Stack,
@@ -10,12 +11,13 @@ import {
   Typography,
 } from "@mui/material";
 import NoteAddOutlinedIcon from "@mui/icons-material/NoteAddOutlined";
+import RefreshIcon from "@mui/icons-material/Refresh";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import { useNotes } from "@/components/notes/notes-provider";
 import { useItemActions } from "@/components/notes/use-item-actions";
 import { pathTo } from "@/lib/notes/notes-tree";
 import { FolderCrumb } from "./folder-crumb";
-import { SaveStatusLabel } from "../save-status";
+import { SaveStatusLabel, useSaveStatus } from "../save-status";
 
 const subscribeNothing = () => () => {};
 
@@ -24,7 +26,8 @@ interface EditorHeaderProps {
 }
 
 export const EditorHeader = ({ slug }: EditorHeaderProps) => {
-  const { items, loading } = useNotes();
+  const { items, loading, refresh, refreshing } = useNotes();
+  const { status } = useSaveStatus();
   const actions = useItemActions();
   const noteId = Number(slug);
   // The server renders before the note list exists; this header can hydrate after it arrived.
@@ -64,6 +67,20 @@ export const EditorHeader = ({ slug }: EditorHeaderProps) => {
 
       <Stack direction="row" sx={{ ml: "auto", alignItems: "center" }}>
         {note && <SaveStatusLabel />}
+
+        {/* Fetches the list and the open note again (e.g. edited on another device).
+            Off while saving, so a pending edit is never replaced by the server copy. */}
+        <Tooltip title={status === "saving" ? "Aguarde salvar para recarregar" : "Recarregar"}>
+          <span>
+            <IconButton
+              size="small"
+              disabled={refreshing || status === "saving"}
+              onClick={() => void refresh()}
+            >
+              {refreshing ? <CircularProgress size={18} /> : <RefreshIcon fontSize="small" />}
+            </IconButton>
+          </span>
+        </Tooltip>
 
         <Tooltip title="Nova nota nesta pasta">
           <IconButton size="small" onClick={() => actions.newNote(folderId)}>

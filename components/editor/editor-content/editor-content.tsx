@@ -39,6 +39,8 @@ export const EditorContent = () => {
   const noteId = Number(slug);
   const [note, setNote] = useState<Note | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // A refresh (header button) bumps revision and the note is fetched again.
+  const { revision } = useNotes();
 
   useEffect(() => {
     let cancelled = false;
@@ -55,18 +57,20 @@ export const EditorContent = () => {
     return () => {
       cancelled = true;
     };
-  }, [noteId]);
+  }, [noteId, revision]);
 
   if (error)
     return <Typography color="error">Não foi possível abrir a nota: {error}</Typography>;
 
+  // Only the first load of a note shows the skeleton; a refresh keeps the editor on screen.
   if (note?.id !== noteId) return <EditorSkeleton />;
 
   if (note.kind === "folder")
     return <Typography color="text.secondary">Isto é uma pasta; abra uma nota dentro dela.</Typography>;
 
-  // key: a different note gets a fresh editor with its own initial content.
-  return <NoteEditor key={note.id} note={note} />;
+  // key: a different note, or the same note changed elsewhere (seen on refresh), gets a fresh
+  // editor with that content. An unchanged note keeps the editor, cursor included.
+  return <NoteEditor key={`${note.id}:${note.updatedAt}`} note={note} />;
 };
 
 const NoteEditor = ({ note }: { note: Note }) => {
