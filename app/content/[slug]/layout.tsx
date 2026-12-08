@@ -1,4 +1,5 @@
 import EditorHeaderWithProps from "@/components/editor/editor-header/editor-header-with-props";
+import { SaveStatusProvider } from "@/components/editor/save-status";
 import { Stack } from "@mui/material";
 import { PropsWithChildren, Suspense } from "react";
 
@@ -8,12 +9,14 @@ interface LayoutProps extends PropsWithChildren {
 
 export default async function Layout({ children, params }: LayoutProps) {
   return (
-    <Stack sx={{ flexGrow: 1 }}>
-      <Suspense>
-        <EditorHeaderWithProps params={params} />
-      </Suspense>
+    <SaveStatusProvider>
+      <Stack sx={{ flexGrow: 1 }}>
+        <Suspense>
+          <EditorHeaderWithProps params={params} />
+        </Suspense>
 
-      <Stack sx={{ flexGrow: 1, px: 4, py: 2 }}>{children}</Stack>
-    </Stack>
+        <Stack sx={{ flexGrow: 1, px: 4, py: 2 }}>{children}</Stack>
+      </Stack>
+    </SaveStatusProvider>
   );
 }

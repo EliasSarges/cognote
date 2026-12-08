@@ -8,6 +8,7 @@ import { useNotes } from "@/components/notes/notes-provider";
 import { useItemActions } from "@/components/notes/use-item-actions";
 import { pathTo } from "@/lib/notes/notes-tree";
 import { FolderCrumb } from "./folder-crumb";
+import { SaveStatusLabel } from "../save-status";
 
 const subscribeNothing = () => () => {};
 
@@ -49,7 +50,9 @@ export const EditorHeader = ({ slug }: EditorHeaderProps) => {
         )}
       </Breadcrumbs>
 
-      <Stack direction="row" sx={{ ml: "auto" }}>
+      <Stack direction="row" sx={{ ml: "auto", alignItems: "center" }}>
+        {note && <SaveStatusLabel />}
+
         <Tooltip title="Nova nota nesta pasta">
           <IconButton size="small" onClick={() => actions.newNote(folderId)}>
             <NoteAddOutlinedIcon fontSize="small" />

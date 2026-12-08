@@ -11,6 +11,7 @@ import { palette } from "@/app/palette";
 import { notesApi, type Note } from "@/lib/api/notes-api";
 import { useNotes } from "@/components/notes/notes-provider";
 import { useDebouncedCallback } from "@/lib/hooks/use-debounced-callback";
+import { useSaveStatus } from "../save-status";
 
 /** Same default the server uses for a blank title. */
 const UNTITLED = "Sem título";
@@ -67,12 +68,12 @@ export const EditorContent = () => {
   return <NoteEditor key={note.id} note={note} />;
 };
 
-type SaveStatus = "saved" | "saving" | "error";
-
 const NoteEditor = ({ note }: { note: Note }) => {
   const { items, setLocalTitle } = useNotes();
   const [title, setTitle] = useState(note.title === UNTITLED ? "" : note.title);
-  const [status, setStatus] = useState<SaveStatus>("saved");
+  // Shown in the header; a freshly opened note starts as saved.
+  const { setStatus } = useSaveStatus();
+  useEffect(() => setStatus("saved"), [note.id, setStatus]);
 
   // Renamed elsewhere (sidebar menu): show the new title. Typing here updates the list to the
   // same value, so it never resets what is being typed. Adjusts state during render, no effect.
@@ -96,38 +97,34 @@ const NoteEditor = ({ note }: { note: Note }) => {
   }, SAVE_DELAY_MS);
 
   const saveTitle = useDebouncedCallback((value: string) => {
-    notesApi.rename(note.id, value).catch(() => setStatus("error"));
+    notesApi
+      .rename(note.id, value)
+      .then(() => setStatus("saved"))
+      .catch(() => setStatus("error"));
   }, SAVE_DELAY_MS);
 
   const handleTitleChange = (value: string) => {
     setTitle(value);
+    setStatus("saving");
     setLocalTitle(note.id, value.trim() || UNTITLED);
     saveTitle(value);
   };
 
   return (
     <Stack sx={{ gap: 1 }}>
-      <Stack direction="row" sx={{ alignItems: "center", px: "54px" }}>
-        <InputBase
-          value={title}
-          placeholder={UNTITLED}
-          onChange={(e) => handleTitleChange(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              editor.focus();
-            }
-          }}
-          inputProps={{ maxLength: 200 }}
-          sx={{ flexGrow: 1, fontSize: "2rem", fontWeight: "bold" }}
-        />
-
-        <Typography variant="caption" color={status === "error" ? "error" : "text.secondary"}>
-          {status === "saving" && "Salvando..."}
-          {status === "saved" && "Salvo"}
-          {status === "error" && "Erro ao salvar"}
-        </Typography>
-      </Stack>
+      <InputBase
+        value={title}
+        placeholder={UNTITLED}
+        onChange={(e) => handleTitleChange(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            editor.focus();
+          }
+        }}
+        inputProps={{ maxLength: 200 }}
+        sx={{ px: "54px", fontSize: "2rem", fontWeight: "bold" }}
+      />
 
       {/* With a custom theme, BlockNote picks light/dark from the OS; the app is light only. */}
       <BlockNoteContext.Provider value={{ colorSchemePreference: "light" }}>
