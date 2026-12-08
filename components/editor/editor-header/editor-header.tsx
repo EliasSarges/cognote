@@ -22,14 +22,15 @@ import { SaveStatusLabel, useSaveStatus } from "../save-status";
 const subscribeNothing = () => () => {};
 
 interface EditorHeaderProps {
-  slug: string;
+  /** Missing while the route params resolve (Suspense fallback): the header shows its skeleton. */
+  slug?: string;
 }
 
 export const EditorHeader = ({ slug }: EditorHeaderProps) => {
   const { items, loading, refresh, refreshing } = useNotes();
   const { status } = useSaveStatus();
   const actions = useItemActions();
-  const noteId = Number(slug);
+  const noteId = slug === undefined ? NaN : Number(slug);
   // The server renders before the note list exists; this header can hydrate after it arrived.
   // Building the path only once hydrated keeps both renders identical.
   const hydrated = useSyncExternalStore(
@@ -51,8 +52,9 @@ export const EditorHeader = ({ slug }: EditorHeaderProps) => {
         p: 2,
       }}
     >
-      {/* Same on the server and the first client render (not hydrated), then until the list arrives. */}
-      {!hydrated || loading ? (
+      {/* Same on the server and the first client render (not hydrated), then until the slug and
+          the list arrive. */}
+      {!hydrated || loading || slug === undefined ? (
         <Skeleton variant="text" width={180} />
       ) : (
         <Breadcrumbs>

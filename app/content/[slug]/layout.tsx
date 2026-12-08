@@ -1,4 +1,5 @@
 import EditorHeaderWithProps from "@/components/editor/editor-header/editor-header-with-props";
+import { EditorHeader } from "@/components/editor/editor-header/editor-header";
 import { SaveStatusProvider } from "@/components/editor/save-status";
 import { Stack } from "@mui/material";
 import { PropsWithChildren, Suspense } from "react";
@@ -11,7 +12,9 @@ export default async function Layout({ children, params }: LayoutProps) {
   return (
     <SaveStatusProvider>
       <Stack sx={{ flexGrow: 1 }}>
-        <Suspense>
+        {/* The header itself, without a slug: it holds its place (skeleton) while params resolve,
+            so the content below never jumps when the real header streams in. */}
+        <Suspense fallback={<EditorHeader />}>
           <EditorHeaderWithProps params={params} />
         </Suspense>
 
