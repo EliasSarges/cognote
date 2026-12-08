@@ -21,10 +21,13 @@ const SAFE_SEGMENT = /^[A-Za-z0-9_-]+$/;
 const UPSTREAM_TIMEOUT_MS = 20_000;
 
 const problem = (status: number, title: string, detail: string) =>
-  Response.json({ status, title, detail }, {
-    status,
-    headers: { "Content-Type": "application/problem+json" },
-  });
+  Response.json(
+    { status, title, detail },
+    {
+      status,
+      headers: { "Content-Type": "application/problem+json" },
+    },
+  );
 
 /** Short, secret-free description of a failed fetch: the error code when there is one, else the message. */
 const failureReason = (error: unknown): string => {
@@ -67,7 +70,9 @@ const forward = async (
     });
   } catch (error) {
     if (error instanceof DOMException && error.name === "TimeoutError") {
-      console.error(`[api proxy] ${request.method} ${target.origin} timed out after ${UPSTREAM_TIMEOUT_MS}ms`);
+      console.error(
+        `[api proxy] ${request.method} ${target.origin} timed out after ${UPSTREAM_TIMEOUT_MS}ms`,
+      );
       return problem(504, "Tempo esgotado", "O servidor demorou demais para responder.");
     }
 
@@ -76,7 +81,11 @@ const forward = async (
     const cause = error instanceof Error ? error.cause : undefined;
     console.error(`[api proxy] ${request.method} ${target.origin} failed:`, error, cause);
     // The reason (e.g. ENOTFOUND, UND_ERR_CONNECT_TIMEOUT) carries no secrets and saves a trip to the logs.
-    return problem(502, "API indisponível", `Não foi possível falar com o servidor (${failureReason(cause ?? error)}).`);
+    return problem(
+      502,
+      "API indisponível",
+      `Não foi possível falar com o servidor (${failureReason(cause ?? error)}).`,
+    );
   }
 
   const responseHeaders = new Headers();

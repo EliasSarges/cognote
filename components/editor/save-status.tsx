@@ -13,7 +13,11 @@ const SaveStatusContext = createContext<{
 /** Shares the open note's save status between the editor (writes it) and the header (shows it). */
 export const SaveStatusProvider = ({ children }: PropsWithChildren) => {
   const [status, setStatus] = useState<SaveStatus>("saved");
-  return <SaveStatusContext.Provider value={{ status, setStatus }}>{children}</SaveStatusContext.Provider>;
+  return (
+    <SaveStatusContext.Provider value={{ status, setStatus }}>
+      {children}
+    </SaveStatusContext.Provider>
+  );
 };
 
 export const useSaveStatus = () => useContext(SaveStatusContext);
@@ -22,7 +26,11 @@ export const SaveStatusLabel = () => {
   const { status } = useSaveStatus();
 
   return (
-    <Typography variant="caption" color={status === "error" ? "error" : "text.secondary"} sx={{ mr: 1 }}>
+    <Typography
+      variant="caption"
+      color={status === "error" ? "error" : "text.secondary"}
+      sx={{ mr: 1 }}
+    >
       {status === "saving" && "Salvando..."}
       {status === "saved" && "Salvo"}
       {status === "error" && "Erro ao salvar"}

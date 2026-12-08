@@ -1,0 +1,4 @@
+# LF everywhere, matching Prettier; Windows checkouts no longer turn files into CRLF.
+* text=auto eol=lf
+*.ico binary
+*.png binary

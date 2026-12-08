@@ -11,10 +11,7 @@ export type TreeNode = {
 export type DropPosition = "before" | "after" | "inside";
 
 /** Builds the RichTreeView tree from the API's flat list. */
-export const buildTree = (
-  items: NoteTreeItem[],
-  parentId: number | null = null,
-): TreeNode[] =>
+export const buildTree = (items: NoteTreeItem[], parentId: number | null = null): TreeNode[] =>
   childrenOf(items, parentId).map((item) => {
     const children = buildTree(items, item.id);
     return {

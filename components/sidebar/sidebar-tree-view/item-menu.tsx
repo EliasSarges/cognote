@@ -61,17 +61,23 @@ export const ItemMenu = ({
     item === null || item.kind === "folder"
       ? [
           <MenuItem key="note" onClick={newNote}>
-            <ListItemIcon><NoteAddOutlinedIcon fontSize="small" /></ListItemIcon>
+            <ListItemIcon>
+              <NoteAddOutlinedIcon fontSize="small" />
+            </ListItemIcon>
             <ListItemText>{item ? "Nova nota aqui" : "Nova nota"}</ListItemText>
           </MenuItem>,
           <MenuItem key="folder" onClick={newFolder}>
-            <ListItemIcon><CreateNewFolderOutlinedIcon fontSize="small" /></ListItemIcon>
+            <ListItemIcon>
+              <CreateNewFolderOutlinedIcon fontSize="small" />
+            </ListItemIcon>
             <ListItemText>{item ? "Nova pasta aqui" : "Nova pasta"}</ListItemText>
           </MenuItem>,
         ]
       : [
           <MenuItem key="open" onClick={run(() => actions.open(item))}>
-            <ListItemIcon><OpenInNewIcon fontSize="small" /></ListItemIcon>
+            <ListItemIcon>
+              <OpenInNewIcon fontSize="small" />
+            </ListItemIcon>
             <ListItemText>Abrir</ListItemText>
           </MenuItem>,
         ];
@@ -100,14 +106,22 @@ export const ItemMenu = ({
 
       {item && (
         <MenuItem key="rename" onClick={run(() => actions.rename(item))}>
-          <ListItemIcon><EditOutlinedIcon fontSize="small" /></ListItemIcon>
+          <ListItemIcon>
+            <EditOutlinedIcon fontSize="small" />
+          </ListItemIcon>
           <ListItemText>Renomear</ListItemText>
         </MenuItem>
       )}
 
       {item && (
-        <MenuItem key="delete" onClick={run(() => actions.remove(item))} sx={{ color: "error.main" }}>
-          <ListItemIcon><DeleteOutlineIcon fontSize="small" color="error" /></ListItemIcon>
+        <MenuItem
+          key="delete"
+          onClick={run(() => actions.remove(item))}
+          sx={{ color: "error.main" }}
+        >
+          <ListItemIcon>
+            <DeleteOutlineIcon fontSize="small" color="error" />
+          </ListItemIcon>
           <ListItemText>{item.kind === "folder" ? "Apagar pasta" : "Apagar nota"}</ListItemText>
         </MenuItem>
       )}

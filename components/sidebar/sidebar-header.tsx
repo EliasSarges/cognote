@@ -18,10 +18,7 @@ export const SidebarHeader = () => {
         aria-label="Ir para o início"
         style={{ color: "inherit", textDecoration: "none" }}
       >
-        <Stack
-          direction="row"
-          sx={{ alignItems: "center", gap: 1, "&:hover": { opacity: 0.85 } }}
-        >
+        <Stack direction="row" sx={{ alignItems: "center", gap: 1, "&:hover": { opacity: 0.85 } }}>
           <Box
             sx={{
               display: "flex",
@@ -31,23 +28,14 @@ export const SidebarHeader = () => {
               borderRadius: "0.8rem",
             }}
           >
-            <Image
-              src={cognoteIcon}
-              alt="Cognote Icon"
-              width={20}
-              height={20}
-            />
+            <Image src={cognoteIcon} alt="Cognote Icon" width={20} height={20} />
           </Box>
 
-          <Typography sx={{ fontSize: "1.3rem", fontWeight: "bold" }}>
-            Cognote
-          </Typography>
+          <Typography sx={{ fontSize: "1.3rem", fontWeight: "bold" }}>Cognote</Typography>
         </Stack>
       </Link>
 
-      <Typography sx={{ textTransform: "capitalize", fontWeight: "medium" }}>
-        elias
-      </Typography>
+      <Typography sx={{ textTransform: "capitalize", fontWeight: "medium" }}>elias</Typography>
     </Stack>
   );
 };

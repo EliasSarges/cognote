@@ -35,8 +35,7 @@ export const DraggableTreeItem = (props: TreeItemProps) => {
       />
     );
 
-  const dropPosition =
-    dropTarget?.id === itemId ? dropTarget.position : undefined;
+  const dropPosition = dropTarget?.id === itemId ? dropTarget.position : undefined;
 
   return (
     <TreeItem

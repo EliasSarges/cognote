@@ -1,21 +1,11 @@
 "use client";
 
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type MouseEvent,
-} from "react";
+import { createContext, useEffect, useId, useMemo, useRef, useState, type MouseEvent } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
   DndContext,
   DragOverlay,
   PointerSensor,
-  useDraggable,
   useSensor,
   useSensors,
   type DragEndEvent,
@@ -23,7 +13,7 @@ import {
   type DragStartEvent,
 } from "@dnd-kit/core";
 import { Box, Typography } from "@mui/material";
-import { RichTreeView, TreeItem, type TreeItemProps } from "@mui/x-tree-view";
+import { RichTreeView } from "@mui/x-tree-view";
 import {
   buildTree,
   findNode,
@@ -137,9 +127,7 @@ export const SidebarTreeView = () => {
   const expandTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Require a small movement before dragging so clicks still select/expand.
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-  );
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
 
   const clearExpandTimer = () => {
     if (expandTimer.current) clearTimeout(expandTimer.current);
@@ -177,8 +165,7 @@ export const SidebarTreeView = () => {
     const overId = row?.getAttribute(ITEM_ID_ATTR);
 
     // Dropping onto itself or into its own subtree is not allowed.
-    if (!row || !overId || isSelfOrDescendant(items, activeItemId, overId))
-      return null;
+    if (!row || !overId || isSelfOrDescendant(items, activeItemId, overId)) return null;
 
     return {
       id: overId,
@@ -189,11 +176,7 @@ export const SidebarTreeView = () => {
   const handleDragMove = (event: DragMoveEvent) => {
     const target = resolveDropTarget(String(event.active.id), event);
 
-    if (
-      target?.id === dropTarget?.id &&
-      target?.position === dropTarget?.position
-    )
-      return;
+    if (target?.id === dropTarget?.id && target?.position === dropTarget?.position) return;
 
     setDropTarget(target);
     clearExpandTimer();
@@ -203,9 +186,7 @@ export const SidebarTreeView = () => {
     const overNode = findNode(items, target.id);
     if (overNode?.children?.length && !shownExpanded.includes(target.id)) {
       expandTimer.current = setTimeout(() => {
-        setShownExpanded((prev) =>
-          prev.includes(target.id) ? prev : [...prev, target.id],
-        );
+        setShownExpanded((prev) => (prev.includes(target.id) ? prev : [...prev, target.id]));
       }, AUTO_EXPAND_DELAY);
     }
   };
@@ -222,9 +203,7 @@ export const SidebarTreeView = () => {
       void moveNote(Number(sourceId), move.parentId, move.index);
 
       if (target.position === "inside") {
-        setShownExpanded((prev) =>
-          prev.includes(target.id) ? prev : [...prev, target.id],
-        );
+        setShownExpanded((prev) => (prev.includes(target.id) ? prev : [...prev, target.id]));
       }
     }
     reset();
@@ -245,7 +224,9 @@ export const SidebarTreeView = () => {
   } | null>(null);
 
   const handleContextMenu = (e: MouseEvent) => {
-    const itemId = (e.target as HTMLElement).closest(`[${ITEM_ID_ATTR}]`)?.getAttribute(ITEM_ID_ATTR);
+    const itemId = (e.target as HTMLElement)
+      .closest(`[${ITEM_ID_ATTR}]`)
+      ?.getAttribute(ITEM_ID_ATTR);
     if (!itemId) return;
 
     e.preventDefault();

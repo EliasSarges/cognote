@@ -2,16 +2,14 @@ import type { NoteTreeItem } from "@/lib/api/notes-api";
 
 /** Children of `parentId` (null = root), in order. */
 export const childrenOf = (items: NoteTreeItem[], parentId: number | null) =>
-  items
-    .filter((item) => item.parentId === parentId)
-    .sort((a, b) => a.sort - b.sort);
+  items.filter((item) => item.parentId === parentId).sort((a, b) => a.sort - b.sort);
 
 /** Path from the root down to the note, the note included. */
 export const pathTo = (items: NoteTreeItem[], id: number): NoteTreeItem[] => {
   const byId = new Map(items.map((item) => [item.id, item]));
   const path: NoteTreeItem[] = [];
 
-  for (let current = byId.get(id); current; ) {
+  for (let current = byId.get(id); current;) {
     path.unshift(current);
     current = current.parentId === null ? undefined : byId.get(current.parentId);
   }
@@ -57,7 +55,11 @@ export const moveInList = (
 
   return items.map((item) =>
     newSort.has(item.id)
-      ? { ...item, parentId: item.id === id ? parentId : item.parentId, sort: newSort.get(item.id)! }
+      ? {
+          ...item,
+          parentId: item.id === id ? parentId : item.parentId,
+          sort: newSort.get(item.id)!,
+        }
       : item,
   );
 };
@@ -65,7 +67,10 @@ export const moveInList = (
 /** Lowercase without accents, one output char per input char, so match positions line up. */
 export const normalizeForSearch = (text: string) =>
   Array.from(text, (char) => {
-    const plain = char.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+    const plain = char
+      .normalize("NFD")
+      .replace(/\p{Diacritic}/gu, "")
+      .toLowerCase();
     return plain.length === 1 ? plain : char.toLowerCase();
   }).join("");
 
@@ -83,7 +88,7 @@ export const searchByTitle = (items: NoteTreeItem[], query: string): Set<number>
   for (const item of items) {
     if (!normalizeForSearch(item.title).includes(needle)) continue;
 
-    for (let current: NoteTreeItem | undefined = item; current && !visible.has(current.id); ) {
+    for (let current: NoteTreeItem | undefined = item; current && !visible.has(current.id);) {
       visible.add(current.id);
       current = current.parentId === null ? undefined : byId.get(current.parentId);
     }

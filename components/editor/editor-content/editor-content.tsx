@@ -69,7 +69,9 @@ export const EditorContent = () => {
   if (note?.id !== noteId) return <EditorSkeleton />;
 
   if (note.kind === "folder")
-    return <Typography color="text.secondary">Isto é uma pasta; abra uma nota dentro dela.</Typography>;
+    return (
+      <Typography color="text.secondary">Isto é uma pasta; abra uma nota dentro dela.</Typography>
+    );
 
   // key: a different note, or the same note changed elsewhere (seen on refresh), gets a fresh
   // editor with that content. An unchanged note keeps the editor, cursor included.
@@ -137,7 +139,6 @@ const NoteEditor = ({ note }: { note: Note }) => {
         />
       }
     >
-
       {/* With a custom theme, BlockNote picks light/dark from the OS; the app is light only. */}
       <BlockNoteContext.Provider value={{ colorSchemePreference: "light" }}>
         <BlockNoteView

@@ -8,13 +8,7 @@ const EDITOR_INSET = "54px";
  * Layout of the note editor: title on top, body below. The loaded editor and its skeleton
  * both render through it, so the placeholder always has the real proportions.
  */
-export const EditorShell = ({
-  title,
-  children,
-}: {
-  title: ReactNode;
-  children: ReactNode;
-}) => (
+export const EditorShell = ({ title, children }: { title: ReactNode; children: ReactNode }) => (
   <Stack sx={{ gap: 1 }}>
     <Box sx={{ px: EDITOR_INSET }}>{title}</Box>
     {children}
@@ -25,9 +19,7 @@ export const EditorShell = ({
 const LINE_WIDTHS = ["92%", "78%", "86%", "64%", "40%"];
 
 export const EditorSkeleton = () => (
-  <EditorShell
-    title={<Skeleton variant="text" width="45%" sx={{ fontSize: "2rem" }} />}
-  >
+  <EditorShell title={<Skeleton variant="text" width="45%" sx={{ fontSize: "2rem" }} />}>
     <Stack sx={{ px: EDITOR_INSET, gap: 0.5 }}>
       {LINE_WIDTHS.map((width) => (
         <Skeleton key={width} variant="text" width={width} />

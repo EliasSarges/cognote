@@ -32,7 +32,11 @@ export const EditorHeader = ({ slug }: EditorHeaderProps) => {
   const noteId = Number(slug);
   // The server renders before the note list exists; this header can hydrate after it arrived.
   // Building the path only once hydrated keeps both renders identical.
-  const hydrated = useSyncExternalStore(subscribeNothing, () => true, () => false);
+  const hydrated = useSyncExternalStore(
+    subscribeNothing,
+    () => true,
+    () => false,
+  );
   const path = hydrated ? pathTo(items, noteId) : [];
   const note = path.at(-1);
   const folderId = note?.parentId ?? null;

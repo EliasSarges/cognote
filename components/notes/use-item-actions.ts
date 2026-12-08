@@ -25,7 +25,11 @@ export const useItemActions = () => {
 
   /** Asks for a name; resolves to the new folder's id, or null if cancelled. */
   const newFolder = async (parentId: number | null) => {
-    const name = await dialogs.prompt({ title: "Nova pasta", label: "Nome", confirmLabel: "Criar" });
+    const name = await dialogs.prompt({
+      title: "Nova pasta",
+      label: "Nome",
+      confirmLabel: "Criar",
+    });
     return name === null ? null : createItem(parentId, "folder", name);
   };
 

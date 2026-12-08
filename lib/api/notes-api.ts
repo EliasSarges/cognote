@@ -58,10 +58,7 @@ const request = async <T>(path: string, init?: RequestInit): Promise<T> => {
 
   if (!response.ok) {
     const problem = await response.json().catch(() => null);
-    throw new ApiError(
-      problem?.detail ?? problem?.title ?? response.statusText,
-      response.status,
-    );
+    throw new ApiError(problem?.detail ?? problem?.title ?? response.statusText, response.status);
   }
 
   return response.status === 204 ? (undefined as T) : response.json();
