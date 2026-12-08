@@ -7,7 +7,11 @@
     "dev:debug": "node --experimental-network-inspection node_modules/next/dist/bin/next dev --inspect",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "prepare": "husky",
+    "typecheck": "tsc --noEmit -p .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@blocknote/core": "^0.57.0",
@@ -31,6 +35,9 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.0",
+    "prettier": "^3.10.2",
     "typescript": "^5"
   },
   "packageManager": "pnpm@12.16.1"
