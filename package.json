@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:debug": "node --experimental-network-inspection node_modules/next/dist/bin/next dev --inspect",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"
