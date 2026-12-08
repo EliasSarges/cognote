@@ -7,6 +7,7 @@ import { Stack, ThemeProvider } from "@mui/material";
 import { Sidebar } from "@/components/sidebar/sidebar";
 import { NotesProvider } from "@/components/notes/notes-provider";
 import { DialogsProvider } from "@/components/dialogs/dialogs-provider";
+import { RateLimitNotice } from "@/components/notes/rate-limit-notice";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -45,6 +46,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
 
                   {children}
                 </Stack>
+
+                <RateLimitNotice />
               </NotesProvider>
             </DialogsProvider>
           </ThemeProvider>

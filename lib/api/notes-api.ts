@@ -1,4 +1,5 @@
 import type { Block, PartialBlock } from "@blocknote/core";
+import { pauseFor, secondsUntilUnblocked } from "./rate-limit";
 
 /** Same-origin proxy (app/api/[...path]/route.ts); it adds the API key on the server. */
 const API_URL = "/api";
@@ -33,11 +34,27 @@ export class ApiError extends Error {
   }
 }
 
+const TOO_MANY_REQUESTS = 429;
+
+/** A 429, from the server or from the client-side pause; the rate-limit notice already explains it. */
+export const isRateLimited = (error: unknown) =>
+  error instanceof ApiError && error.status === TOO_MANY_REQUESTS;
+
 const request = async <T>(path: string, init?: RequestInit): Promise<T> => {
+  // Paused after a 429: fail here, without a network call, until Retry-After passes.
+  const waitSeconds = secondsUntilUnblocked();
+  if (waitSeconds > 0)
+    throw new ApiError(
+      `Muitas requisições. Tente novamente em ${waitSeconds}s.`,
+      TOO_MANY_REQUESTS,
+    );
+
   const response = await fetch(`${API_URL}${path}`, {
     ...init,
     headers: { "Content-Type": "application/json", ...init?.headers },
   });
+
+  if (response.status === TOO_MANY_REQUESTS) pauseFor(response.headers.get("retry-after"));
 
   if (!response.ok) {
     const problem = await response.json().catch(() => null);

@@ -6,11 +6,12 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type PropsWithChildren,
 } from "react";
 import { useRouter } from "next/navigation";
-import { notesApi, type NoteKind, type NoteTreeItem } from "@/lib/api/notes-api";
+import { isRateLimited, notesApi, type NoteKind, type NoteTreeItem } from "@/lib/api/notes-api";
 import { moveInList, subtreeIds } from "@/lib/notes/notes-tree";
 
 type NotesContextValue = {
@@ -46,11 +47,16 @@ export const NotesProvider = ({ children }: PropsWithChildren) => {
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
 
+  // Set after the first successful load; a later 429 then keeps the list instead of an error.
+  const loadedRef = useRef(false);
+
   const reload = useCallback(async () => {
     try {
       setItems(await notesApi.list());
+      loadedRef.current = true;
       setError(null);
     } catch (e) {
+      if (loadedRef.current && isRateLimited(e)) return;
       setError(e instanceof Error ? e.message : "Erro ao carregar as notas.");
     } finally {
       setLoading(false);

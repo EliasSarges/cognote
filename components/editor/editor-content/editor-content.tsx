@@ -8,7 +8,7 @@ import "@blocknote/mantine/style.css";
 import "@blocknote/core/fonts/inter.css";
 import { InputBase, Typography } from "@mui/material";
 import { palette } from "@/app/palette";
-import { notesApi, type Note } from "@/lib/api/notes-api";
+import { isRateLimited, notesApi, type Note } from "@/lib/api/notes-api";
 import { useNotes } from "@/components/notes/notes-provider";
 import { useDebouncedCallback } from "@/lib/hooks/use-debounced-callback";
 import { useSaveStatus } from "../save-status";
@@ -38,7 +38,7 @@ export const EditorContent = () => {
   const { slug } = useParams<{ slug: string }>();
   const noteId = Number(slug);
   const [note, setNote] = useState<Note | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ message: string; rateLimited: boolean } | null>(null);
   // A refresh (header button) bumps revision and the note is fetched again.
   const { revision } = useNotes();
 
@@ -52,15 +52,18 @@ export const EditorContent = () => {
         setNote(loaded);
         setError(null);
       })
-      .catch((e: Error) => !cancelled && setError(e.message));
+      .catch(
+        (e: Error) => !cancelled && setError({ message: e.message, rateLimited: isRateLimited(e) }),
+      );
 
     return () => {
       cancelled = true;
     };
   }, [noteId, revision]);
 
-  if (error)
-    return <Typography color="error">Não foi possível abrir a nota: {error}</Typography>;
+  // A 429 on a refresh keeps the note already open; the rate-limit notice explains the pause.
+  if (error && !(error.rateLimited && note?.id === noteId))
+    return <Typography color="error">Não foi possível abrir a nota: {error.message}</Typography>;
 
   // Only the first load of a note shows the skeleton; a refresh keeps the editor on screen.
   if (note?.id !== noteId) return <EditorSkeleton />;
