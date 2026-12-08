@@ -215,24 +215,22 @@ export const SidebarTreeView = () => {
   const expand = (id: string) =>
     setShownExpanded((prev) => (prev.includes(id) ? prev : [...prev, id]));
 
-  // Right-click menu: on a row it acts on that item; on empty space, on the root.
+  // Right-click menu, only on a row; empty space keeps the browser's own menu.
   const [contextMenu, setContextMenu] = useState<{
     top: number;
     left: number;
-    itemId: string | null;
+    itemId: string;
   } | null>(null);
 
   const handleContextMenu = (e: MouseEvent) => {
+    const itemId = (e.target as HTMLElement).closest(`[${ITEM_ID_ATTR}]`)?.getAttribute(ITEM_ID_ATTR);
+    if (!itemId) return;
+
     e.preventDefault();
-    const row = (e.target as HTMLElement).closest(`[${ITEM_ID_ATTR}]`);
-    setContextMenu({
-      top: e.clientY,
-      left: e.clientX,
-      itemId: row?.getAttribute(ITEM_ID_ATTR) ?? null,
-    });
+    setContextMenu({ top: e.clientY, left: e.clientX, itemId });
   };
 
-  const contextItem = contextMenu?.itemId
+  const contextItem = contextMenu
     ? (notes.find((n) => String(n.id) === contextMenu.itemId) ?? null)
     : null;
 
@@ -328,7 +326,6 @@ export const SidebarTreeView = () => {
   })();
 
   return (
-    // Fills the free space of the sidebar, so a right click below the last item still works.
     <Box
       onContextMenu={handleContextMenu}
       sx={{ flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexDirection: "column" }}
@@ -337,7 +334,8 @@ export const SidebarTreeView = () => {
 
       <ItemMenu
         item={contextItem}
-        open={contextMenu !== null}
+        // Only for an existing row: a null item would show the root menu.
+        open={contextItem !== null}
         anchorPosition={contextMenu ? { top: contextMenu.top, left: contextMenu.left } : undefined}
         onClose={() => setContextMenu(null)}
         onFolderFilled={(id) => expand(String(id))}
