@@ -68,9 +68,15 @@ const HighlightedTitle = ({ title }: { title: string }) => {
   return (
     <>
       {title.slice(0, start)}
+      {/* Solid accent with light text: stays visible on the selected row's accent tint too. */}
       <Box
         component="mark"
-        sx={{ bgcolor: "primary.light", color: "inherit", borderRadius: 0.5, px: 0.25 }}
+        sx={{
+          bgcolor: "primary.main",
+          color: "primary.contrastText",
+          borderRadius: 0.5,
+          px: 0.25,
+        }}
       >
         {title.slice(start, end)}
       </Box>
