@@ -11,7 +11,8 @@ import {
   type PropsWithChildren,
 } from "react";
 import { useRouter } from "next/navigation";
-import { isRateLimited, notesApi, type NoteKind, type NoteTreeItem } from "@/lib/api/notes-api";
+import { isRateLimited } from "@/lib/api/client";
+import { notesApi, type NoteKind, type NoteTreeItem } from "@/lib/api/notes-api";
 import { moveInList, subtreeIds } from "@/lib/notes/notes-tree";
 
 type NotesContextValue = {
