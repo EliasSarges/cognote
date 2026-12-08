@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { Stack } from "@mui/material";
 import { SidebarHeader } from "./sidebar-header";
 import { SidebarNewNoteButton } from "./sidebar-new-note-button";
+import { ReviewLinkButton, SidebarReviewLink } from "./sidebar-review-link";
 import { SidebarSearch } from "./sidebar-search";
 import { SidebarTreeView } from "./sidebar-tree-view/sidebar-tree-view";
 
@@ -23,6 +24,11 @@ export const Sidebar = () => {
       <SidebarHeader />
 
       <SidebarSearch />
+
+      {/* The highlight reads the URL, only known at runtime; the fallback is the same link unhighlighted. */}
+      <Suspense fallback={<ReviewLinkButton active={false} />}>
+        <SidebarReviewLink />
+      </Suspense>
 
       {/* The tree reads the selected note from the URL, only known at runtime. */}
       <Suspense>

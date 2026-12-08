@@ -8,6 +8,7 @@ import { Sidebar } from "@/components/sidebar/sidebar";
 import { NotesProvider } from "@/components/notes/notes-provider";
 import { DialogsProvider } from "@/components/dialogs/dialogs-provider";
 import { RateLimitNotice } from "@/components/notes/rate-limit-notice";
+import { ReviewProvider } from "@/components/review/review-provider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -38,13 +39,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <ThemeProvider theme={theme}>
             <DialogsProvider>
               <NotesProvider>
-                <Stack direction="row" sx={{ height: "100vh", width: "100vw" }}>
-                  <Sidebar />
+                <ReviewProvider>
+                  <Stack direction="row" sx={{ height: "100vh", width: "100vw" }}>
+                    <Sidebar />
 
-                  {children}
-                </Stack>
+                    {children}
+                  </Stack>
 
-                <RateLimitNotice />
+                  <RateLimitNotice />
+                </ReviewProvider>
               </NotesProvider>
             </DialogsProvider>
           </ThemeProvider>

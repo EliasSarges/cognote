@@ -12,6 +12,8 @@ import {
 } from "@mui/material";
 import NoteAddOutlinedIcon from "@mui/icons-material/NoteAddOutlined";
 import RefreshIcon from "@mui/icons-material/Refresh";
+import StyleOutlinedIcon from "@mui/icons-material/StyleOutlined";
+import { useExercisesPanel } from "@/components/exercises/exercises-panel-state";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import { useNotes } from "@/components/notes/notes-provider";
 import { useItemActions } from "@/components/notes/use-item-actions";
@@ -29,6 +31,7 @@ interface EditorHeaderProps {
 export const EditorHeader = ({ slug }: EditorHeaderProps) => {
   const { items, loading, refresh, refreshing } = useNotes();
   const { status } = useSaveStatus();
+  const exercisesPanel = useExercisesPanel();
   const actions = useItemActions();
   const noteId = slug === undefined ? NaN : Number(slug);
   // The server renders before the note list exists; this header can hydrate after it arrived.
@@ -73,6 +76,17 @@ export const EditorHeader = ({ slug }: EditorHeaderProps) => {
 
       <Stack direction="row" sx={{ ml: "auto", alignItems: "center" }}>
         {note && <SaveStatusLabel />}
+
+        <Tooltip title={exercisesPanel.open ? "Fechar exercícios" : "Exercícios desta nota"}>
+          <IconButton
+            size="small"
+            aria-pressed={exercisesPanel.open}
+            color={exercisesPanel.open ? "primary" : "default"}
+            onClick={exercisesPanel.toggle}
+          >
+            <StyleOutlinedIcon fontSize="small" />
+          </IconButton>
+        </Tooltip>
 
         {/* Fetches the list and the open note again (e.g. edited on another device).
             Off while saving, so a pending edit is never replaced by the server copy. */}

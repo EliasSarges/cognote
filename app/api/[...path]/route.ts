@@ -9,7 +9,7 @@ const API_URL = process.env.API_URL ?? "http://localhost:5208";
 const API_KEY = process.env.API_KEY ?? "";
 
 /** First path segments the proxy forwards; anything else is a 404 here. */
-const ALLOWED_ROOTS = new Set(["notes"]);
+const ALLOWED_ROOTS = new Set(["notes", "exercises", "reviews"]);
 
 /** Plain segments only, so a crafted path cannot escape the backend's routes. */
 const SAFE_SEGMENT = /^[A-Za-z0-9_-]+$/;

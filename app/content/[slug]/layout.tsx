@@ -1,6 +1,7 @@
 import EditorHeaderWithProps from "@/components/editor/editor-header/editor-header-with-props";
 import { EditorHeader } from "@/components/editor/editor-header/editor-header";
 import { SaveStatusProvider } from "@/components/editor/save-status";
+import { ExercisesPanel } from "@/components/exercises/exercises-panel";
 import { Stack } from "@mui/material";
 import { PropsWithChildren, Suspense } from "react";
 
@@ -18,7 +19,14 @@ export default async function Layout({ children, params }: LayoutProps) {
           <EditorHeaderWithProps params={params} />
         </Suspense>
 
-        <Stack sx={{ flexGrow: 1, px: 4, py: 2 }}>{children}</Stack>
+        <Stack direction="row" sx={{ flexGrow: 1 }}>
+          <Stack sx={{ flexGrow: 1, minWidth: 0, px: 4, py: 2 }}>{children}</Stack>
+
+          {/* Reads the note from the URL, only known at runtime. */}
+          <Suspense>
+            <ExercisesPanel />
+          </Suspense>
+        </Stack>
       </Stack>
     </SaveStatusProvider>
   );
