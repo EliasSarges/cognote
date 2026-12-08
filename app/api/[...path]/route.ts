@@ -14,6 +14,12 @@ const ALLOWED_ROOTS = new Set(["notes"]);
 /** Plain segments only, so a crafted path cannot escape the backend's routes. */
 const SAFE_SEGMENT = /^[A-Za-z0-9_-]+$/;
 
+/**
+ * Longest wait for the backend. Above the backend's own request timeout (10s), so its 504 normally
+ * arrives first; this one covers a hung connection or a slow cold start.
+ */
+const UPSTREAM_TIMEOUT_MS = 20_000;
+
 const problem = (status: number, title: string, detail: string) =>
   Response.json({ status, title, detail }, {
     status,
@@ -43,6 +49,9 @@ const forward = async (
   const headers = new Headers({ "X-Api-Key": API_KEY });
   const contentType = request.headers.get("content-type");
   if (contentType) headers.set("Content-Type", contentType);
+  // The browser's address (set by the host), so the backend rate-limits each client on its own.
+  const clientIp = request.headers.get("x-forwarded-for")?.split(",")[0].trim();
+  if (clientIp) headers.set("X-Forwarded-For", clientIp);
 
   const hasBody = request.method !== "GET" && request.method !== "HEAD";
 
@@ -54,8 +63,14 @@ const forward = async (
       body: hasBody ? await request.arrayBuffer() : undefined,
       redirect: "error",
       cache: "no-store",
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     });
   } catch (error) {
+    if (error instanceof DOMException && error.name === "TimeoutError") {
+      console.error(`[api proxy] ${request.method} ${target.origin} timed out after ${UPSTREAM_TIMEOUT_MS}ms`);
+      return problem(504, "Tempo esgotado", "O servidor demorou demais para responder.");
+    }
+
     // fetch hides the real reason (DNS, TLS, refused, redirect) in `cause`; log both for the host's logs.
     // Only the origin is logged: the path may carry ids and the headers carry the key.
     const cause = error instanceof Error ? error.cause : undefined;
@@ -67,6 +82,9 @@ const forward = async (
   const responseHeaders = new Headers();
   const upstreamType = upstream.headers.get("content-type");
   if (upstreamType) responseHeaders.set("Content-Type", upstreamType);
+  // Sent with 429: how many seconds until the client may try again.
+  const retryAfter = upstream.headers.get("retry-after");
+  if (retryAfter) responseHeaders.set("Retry-After", retryAfter);
 
   return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
 };
