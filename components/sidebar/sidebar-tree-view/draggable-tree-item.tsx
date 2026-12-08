@@ -1,7 +1,7 @@
 import { TreeItem, TreeItemProps } from "@mui/x-tree-view";
 import { useContext, useState, type SyntheticEvent } from "react";
 import { useDraggable } from "@dnd-kit/core";
-import { Box, IconButton, Stack } from "@mui/material";
+import { Box, IconButton, Skeleton, Stack } from "@mui/material";
 import FolderOutlinedIcon from "@mui/icons-material/FolderOutlined";
 import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
 import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
@@ -16,10 +16,24 @@ export const ITEM_ID_ATTR = "data-tree-item-id";
 
 export const DraggableTreeItem = (props: TreeItemProps) => {
   const { itemId, slotProps, label } = props;
-  const { activeId, dropTarget, contextMenuId, kindOf } = useContext(DndTreeContext);
+  const { loading, activeId, dropTarget, contextMenuId, kindOf } = useContext(DndTreeContext);
   const isFolder = kindOf(itemId) === "folder";
 
-  const { setNodeRef, listeners } = useDraggable({ id: itemId });
+  const { setNodeRef, listeners } = useDraggable({ id: itemId, disabled: loading });
+
+  // Placeholder row: same TreeItem (height, indent); the label is the skeleton bar's width.
+  if (loading)
+    return (
+      <TreeItem
+        {...props}
+        label={
+          <Stack direction="row" sx={{ alignItems: "center", gap: 1 }}>
+            <Skeleton variant="rounded" width={20} height={20} />
+            <Skeleton variant="text" width={String(label)} />
+          </Stack>
+        }
+      />
+    );
 
   const dropPosition =
     dropTarget?.id === itemId ? dropTarget.position : undefined;

@@ -6,12 +6,13 @@ import { BlockNoteContext, useCreateBlockNote } from "@blocknote/react";
 import { BlockNoteView, lightDefaultTheme, Theme } from "@blocknote/mantine";
 import "@blocknote/mantine/style.css";
 import "@blocknote/core/fonts/inter.css";
-import { CircularProgress, InputBase, Stack, Typography } from "@mui/material";
+import { InputBase, Typography } from "@mui/material";
 import { palette } from "@/app/palette";
 import { notesApi, type Note } from "@/lib/api/notes-api";
 import { useNotes } from "@/components/notes/notes-provider";
 import { useDebouncedCallback } from "@/lib/hooks/use-debounced-callback";
 import { useSaveStatus } from "../save-status";
+import { EditorShell, EditorSkeleton } from "../editor-shell";
 
 /** Same default the server uses for a blank title. */
 const UNTITLED = "Sem título";
@@ -59,7 +60,7 @@ export const EditorContent = () => {
   if (error)
     return <Typography color="error">Não foi possível abrir a nota: {error}</Typography>;
 
-  if (note?.id !== noteId) return <CircularProgress size={24} />;
+  if (note?.id !== noteId) return <EditorSkeleton />;
 
   if (note.kind === "folder")
     return <Typography color="text.secondary">Isto é uma pasta; abra uma nota dentro dela.</Typography>;
@@ -111,20 +112,24 @@ const NoteEditor = ({ note }: { note: Note }) => {
   };
 
   return (
-    <Stack sx={{ gap: 1 }}>
-      <InputBase
-        value={title}
-        placeholder={UNTITLED}
-        onChange={(e) => handleTitleChange(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            editor.focus();
-          }
-        }}
-        inputProps={{ maxLength: 200 }}
-        sx={{ px: "54px", fontSize: "2rem", fontWeight: "bold" }}
-      />
+    <EditorShell
+      title={
+        <InputBase
+          value={title}
+          placeholder={UNTITLED}
+          onChange={(e) => handleTitleChange(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              editor.focus();
+            }
+          }}
+          inputProps={{ maxLength: 200 }}
+          fullWidth
+          sx={{ fontSize: "2rem", fontWeight: "bold" }}
+        />
+      }
+    >
 
       {/* With a custom theme, BlockNote picks light/dark from the OS; the app is light only. */}
       <BlockNoteContext.Provider value={{ colorSchemePreference: "light" }}>
@@ -137,6 +142,6 @@ const NoteEditor = ({ note }: { note: Note }) => {
           }}
         />
       </BlockNoteContext.Provider>
-    </Stack>
+    </EditorShell>
   );
 };

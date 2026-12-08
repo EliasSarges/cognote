@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { EditorSkeleton } from "@/components/editor/editor-shell";
 
 const EditorContent = dynamic(
   () =>
@@ -9,7 +10,8 @@ const EditorContent = dynamic(
     ),
   {
     ssr: false,
-    loading: () => <div>Loading editor...</div>,
+    // Same skeleton the editor shows while the note loads, so there is no jump between the two.
+    loading: () => <EditorSkeleton />,
   },
 );
 

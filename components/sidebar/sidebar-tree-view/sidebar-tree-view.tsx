@@ -22,7 +22,7 @@ import {
   type DragMoveEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
-import { Box, CircularProgress, Typography } from "@mui/material";
+import { Box, Typography } from "@mui/material";
 import { RichTreeView, TreeItem, type TreeItemProps } from "@mui/x-tree-view";
 import {
   buildTree,
@@ -30,6 +30,7 @@ import {
   isSelfOrDescendant,
   resolveMove,
   type DropPosition,
+  type TreeNode,
 } from "./tree-utils";
 import { DraggableTreeItem, ITEM_ID_ATTR } from "./draggable-tree-item";
 import { ItemMenu } from "./item-menu";
@@ -42,7 +43,27 @@ const AUTO_EXPAND_DELAY = 600;
 
 type DropTarget = { id: string; position: DropPosition } | null;
 
+/**
+ * Placeholder rows while the list loads. They go through the real tree, so height,
+ * indentation and spacing match the loaded rows; each label is a width for the skeleton bar.
+ */
+const SKELETON_ITEMS: TreeNode[] = [
+  {
+    id: "skeleton-1",
+    label: "70%",
+    kind: "folder",
+    children: [{ id: "skeleton-2", label: "55%", kind: "note" }],
+  },
+  { id: "skeleton-3", label: "80%", kind: "note" },
+  { id: "skeleton-4", label: "60%", kind: "note" },
+  { id: "skeleton-5", label: "75%", kind: "folder" },
+  { id: "skeleton-6", label: "50%", kind: "note" },
+];
+const SKELETON_EXPANDED = ["skeleton-1"];
+
 export const DndTreeContext = createContext<{
+  /** True while the rows are SKELETON_ITEMS. */
+  loading: boolean;
   activeId: string | null;
   dropTarget: DropTarget;
   /** Row with the right-click menu open, highlighted while the menu is up. */
@@ -50,6 +71,7 @@ export const DndTreeContext = createContext<{
   kindOf: (id: string) => NoteKind | undefined;
   expand: (id: string) => void;
 }>({
+  loading: false,
   activeId: null,
   dropTarget: null,
   contextMenuId: null,
@@ -235,8 +257,6 @@ export const SidebarTreeView = () => {
     : null;
 
   const content = (() => {
-    if (loading) return <CircularProgress size={20} sx={{ alignSelf: "center" }} />;
-
     if (error)
       return (
         <Typography variant="body2" color="error">
@@ -244,7 +264,7 @@ export const SidebarTreeView = () => {
         </Typography>
       );
 
-    if (!items.length)
+    if (!loading && !items.length)
       return (
         <Typography variant="body2" color="text.secondary">
           {visibleIds ? `Nada encontrado para "${search.trim()}".` : "Nenhuma nota ainda."}
@@ -261,12 +281,19 @@ export const SidebarTreeView = () => {
         onDragCancel={reset}
       >
         <DndTreeContext.Provider
-          value={{ activeId, dropTarget, contextMenuId: contextMenu?.itemId ?? null, kindOf, expand }}
+          value={{
+            loading,
+            activeId,
+            dropTarget,
+            contextMenuId: contextMenu?.itemId ?? null,
+            kindOf,
+            expand,
+          }}
         >
           <RichTreeView
-            items={items}
-            expandedItems={shownExpanded}
-            onExpandedItemsChange={(_, ids) => setShownExpanded(ids)}
+            items={loading ? SKELETON_ITEMS : items}
+            expandedItems={loading ? SKELETON_EXPANDED : shownExpanded}
+            onExpandedItemsChange={(_, ids) => !loading && setShownExpanded(ids)}
             selectedItems={slug ?? null}
             // A folder only expands/collapses (the tree does that); a note opens in the editor.
             onItemClick={(_, itemId) => {

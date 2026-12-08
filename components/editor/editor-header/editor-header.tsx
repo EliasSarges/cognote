@@ -1,7 +1,14 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { Breadcrumbs, IconButton, Stack, Tooltip, Typography } from "@mui/material";
+import {
+  Breadcrumbs,
+  IconButton,
+  Skeleton,
+  Stack,
+  Tooltip,
+  Typography,
+} from "@mui/material";
 import NoteAddOutlinedIcon from "@mui/icons-material/NoteAddOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import { useNotes } from "@/components/notes/notes-provider";
@@ -17,7 +24,7 @@ interface EditorHeaderProps {
 }
 
 export const EditorHeader = ({ slug }: EditorHeaderProps) => {
-  const { items } = useNotes();
+  const { items, loading } = useNotes();
   const actions = useItemActions();
   const noteId = Number(slug);
   // The server renders before the note list exists; this header can hydrate after it arrived.
@@ -37,18 +44,23 @@ export const EditorHeader = ({ slug }: EditorHeaderProps) => {
         p: 2,
       }}
     >
-      <Breadcrumbs>
-        {path.map((item) =>
-          // Folders list their contents; the last crumb is the open note itself.
-          item.kind === "folder" ? (
-            <FolderCrumb key={item.id} folder={item} currentNoteId={noteId} />
-          ) : (
-            <Typography key={item.id} color="text.primary">
-              {item.title}
-            </Typography>
-          ),
-        )}
-      </Breadcrumbs>
+      {/* Same on the server and the first client render (not hydrated), then until the list arrives. */}
+      {!hydrated || loading ? (
+        <Skeleton variant="text" width={180} />
+      ) : (
+        <Breadcrumbs>
+          {path.map((item) =>
+            // Folders list their contents; the last crumb is the open note itself.
+            item.kind === "folder" ? (
+              <FolderCrumb key={item.id} folder={item} currentNoteId={noteId} />
+            ) : (
+              <Typography key={item.id} color="text.primary">
+                {item.title}
+              </Typography>
+            ),
+          )}
+        </Breadcrumbs>
+      )}
 
       <Stack direction="row" sx={{ ml: "auto", alignItems: "center" }}>
         {note && <SaveStatusLabel />}
