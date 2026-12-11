@@ -1,6 +1,15 @@
 "use client";
 
-import { createContext, useEffect, useId, useMemo, useRef, useState, type MouseEvent } from "react";
+import {
+  createContext,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type MouseEvent,
+} from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
   DndContext,
@@ -28,6 +37,8 @@ import { ItemMenu } from "./item-menu";
 import { useNotes } from "@/components/notes/notes-provider";
 import { pathTo, searchByTitle } from "@/lib/notes/notes-tree";
 import type { NoteKind } from "@/lib/api/notes-api";
+
+const subscribeNothing = () => () => {};
 
 /** How long to hover over a collapsed item before it expands. */
 const AUTO_EXPAND_DELAY = 600;
@@ -90,7 +101,15 @@ export const SidebarTreeView = () => {
   const dndId = useId();
   const router = useRouter();
   const { slug } = useParams<{ slug?: string }>();
-  const { items: notes, loading, error, moveNote, search } = useNotes();
+  const { items: notes, loading: notesLoading, error, moveNote, search } = useNotes();
+  // The server always renders the skeleton. This tree can hydrate after the list arrived (it sits
+  // in a Suspense boundary), so it keeps the skeleton until hydrated, matching the server HTML.
+  const hydrated = useSyncExternalStore(
+    subscribeNothing,
+    () => true,
+    () => false,
+  );
+  const loading = notesLoading || !hydrated;
 
   // While searching, only the matches and the folders leading to them are shown.
   const visibleIds = useMemo(() => searchByTitle(notes, search), [notes, search]);
@@ -245,7 +264,7 @@ export const SidebarTreeView = () => {
     : null;
 
   const content = (() => {
-    if (error)
+    if (error && hydrated)
       return (
         <Typography variant="body2" color="error">
           Não foi possível carregar as notas: {error}
