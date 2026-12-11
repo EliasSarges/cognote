@@ -328,8 +328,28 @@ export const SidebarTreeView = () => {
             sx={(theme) => ({
               "& [data-dragging]": { opacity: 0.4 },
               // Same 12px inner gutter as the other sidebar rows, so the arrows line up with the
-              // Revisar icon and the "⋯" with its badge.
-              "& .MuiTreeItem-content": { paddingLeft: "12px", paddingRight: "10px" },
+              // Revisar icon and the "⋯" with its badge. MUI indents children through this same
+              // padding (indentation × depth); keep that part, or every level looks the same.
+              "& .MuiTreeItem-content": {
+                paddingLeft:
+                  "calc(12px + var(--TreeView-itemChildrenIndentation) * var(--TreeView-itemDepth))",
+                paddingRight: "10px",
+              },
+              // A guide line from an open folder's arrow down through its items, so it's clear
+              // what belongs to it. The group inherits its folder's depth: 12px gutter + half
+              // the 16px arrow, plus that depth's indentation.
+              "& .MuiTreeItem-groupTransition": {
+                position: "relative",
+                "&::before": {
+                  content: '""',
+                  position: "absolute",
+                  top: 2,
+                  bottom: 6,
+                  left: "calc(19.5px + var(--TreeView-itemChildrenIndentation) * var(--TreeView-itemDepth))",
+                  width: "1px",
+                  bgcolor: theme.palette.divider,
+                },
+              },
               // The open note: accent text on the accent tint.
               "& .MuiTreeItem-content.Mui-selected": {
                 color: theme.palette.primary.dark,
