@@ -8,7 +8,7 @@ import { useItemActions } from "@/components/notes/use-item-actions";
 
 /**
  * Replaces Next's default 404, which follows the OS dark mode and also turns the body text
- * white (breaking the sidebar). Rendered inside the root layout, so the sidebar stays.
+ * white (breaking the sidebar). Rendered inside the (app) layout, so the sidebar stays.
  */
 export default function NotFound() {
   const actions = useItemActions();

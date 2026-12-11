@@ -1,6 +1,8 @@
 /**
  * Server-side proxy to cognote-server. The browser only talks to /api/*; this handler
  * adds the API key (server env var, never sent to the client) and forwards the call.
+ * The session cookie goes both ways: the API sets it on login, the browser sends it back on
+ * every call. To the browser it is a cookie of this site, so it stays httpOnly and same-site.
  *
  * Env vars: API_URL (backend origin) and API_KEY (same value as the backend's Auth:ApiKey).
  */
@@ -9,7 +11,18 @@ const API_URL = process.env.API_URL ?? "http://localhost:5208";
 const API_KEY = process.env.API_KEY ?? "";
 
 /** First path segments the proxy forwards; anything else is a 404 here. */
-const ALLOWED_ROOTS = new Set(["notes", "exercises", "reviews"]);
+const ALLOWED_ROOTS = new Set(["auth", "notes", "exercises", "reviews"]);
+
+/** The only cookie the backend reads; the browser's other cookies for this site stay here. */
+const SESSION_COOKIE = /^cognote_session(C\d+)?$/;
+
+/** The session cookie (and its chunks, if it ever grows past one cookie) from the browser's Cookie header. */
+const sessionCookies = (header: string | null): string =>
+  (header ?? "")
+    .split(";")
+    .map((c) => c.trim())
+    .filter((c) => SESSION_COOKIE.test(c.split("=")[0]))
+    .join("; ");
 
 /** Plain segments only, so a crafted path cannot escape the backend's routes. */
 const SAFE_SEGMENT = /^[A-Za-z0-9_-]+$/;
@@ -48,8 +61,10 @@ const forward = async (
   const target = new URL(`/${path.join("/")}`, API_URL);
   target.search = new URL(request.url).search;
 
-  // Only what the backend needs: no cookies or other browser headers go upstream.
+  // Only what the backend needs: the session cookie, but no other cookies or browser headers.
   const headers = new Headers({ "X-Api-Key": API_KEY });
+  const cookie = sessionCookies(request.headers.get("cookie"));
+  if (cookie) headers.set("Cookie", cookie);
   const contentType = request.headers.get("content-type");
   if (contentType) headers.set("Content-Type", contentType);
   // The browser's address (set by the host), so the backend rate-limits each client on its own.
@@ -94,6 +109,9 @@ const forward = async (
   // Sent with 429: how many seconds until the client may try again.
   const retryAfter = upstream.headers.get("retry-after");
   if (retryAfter) responseHeaders.set("Retry-After", retryAfter);
+  // Login sets the session cookie, logout clears it, and a request may renew it.
+  for (const setCookie of upstream.headers.getSetCookie())
+    responseHeaders.append("Set-Cookie", setCookie);
 
   return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
 };

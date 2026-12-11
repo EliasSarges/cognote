@@ -13,7 +13,7 @@ import { useItemActions } from "@/components/notes/use-item-actions";
 import { useReview } from "@/components/review/review-provider";
 import { MobileSidebarButton } from "@/components/sidebar/mobile-sidebar";
 import { RULED_PAPER } from "@/lib/ui/ruled-paper";
-import { USER_NAME } from "@/lib/user/current-user";
+import { useSession } from "@/components/session/session-provider";
 
 /** How many notes the home offers as shortcuts; the rest are in the sidebar. */
 const SHORTCUTS = 6;
@@ -43,6 +43,7 @@ const useClock = () => {
 /** The start page: a greeting, today's review and the way into writing. */
 export const Home = () => {
   const { greeting, date } = useClock();
+  const { user } = useSession();
 
   return (
     <Stack sx={{ flexGrow: 1, minWidth: 0, overflowY: "auto" }}>
@@ -86,7 +87,8 @@ export const Home = () => {
             component="h1"
             sx={{ fontWeight: 700, fontSize: { xs: "1.8rem", sm: "2.2rem" } }}
           >
-            {greeting ?? "Olá"}, {USER_NAME}.
+            {greeting ?? "Olá"}
+            {user ? `, ${user.firstName}` : ""}.
           </Typography>
           <Typography color="text.secondary">O que vamos estudar hoje?</Typography>
         </Stack>

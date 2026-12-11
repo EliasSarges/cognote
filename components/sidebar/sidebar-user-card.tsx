@@ -1,15 +1,21 @@
 "use client";
 
-import { Avatar, Box, Stack, Typography } from "@mui/material";
+import { useState } from "react";
+import { Avatar, Box, IconButton, Skeleton, Stack, Tooltip, Typography } from "@mui/material";
+import LogoutRoundedIcon from "@mui/icons-material/LogoutRounded";
 import { useReview } from "@/components/review/review-provider";
-import { USER_NAME } from "@/lib/user/current-user";
+import { useSession } from "@/components/session/session-provider";
 
 /**
- * The user's corner, along the bottom edge of the sidebar: who is studying and how today's
- * review stands. Profile, streak and settings go here.
+ * The user's corner, along the bottom edge of the sidebar: who is studying, how today's review
+ * stands, and the way out. Profile, streak and settings go here.
  */
 export const SidebarUserCard = () => {
   const { dueCount } = useReview();
+  const { user, signOut } = useSession();
+  const [signingOut, setSigningOut] = useState(false);
+
+  const name = user ? `${user.firstName} ${user.lastName}`.trim() : null;
 
   return (
     <Box component="section" aria-label="Você" sx={{ borderTop: 1, borderColor: "divider" }}>
@@ -21,7 +27,7 @@ export const SidebarUserCard = () => {
           gap: 1.5,
           pt: 1.5,
           pl: "24px",
-          pr: 2,
+          pr: 1,
           // Clears the home indicator on phones with no home button.
           pb: "calc(12px + env(safe-area-inset-bottom))",
         }}
@@ -35,17 +41,34 @@ export const SidebarUserCard = () => {
             bgcolor: "primary.main",
           }}
         >
-          {USER_NAME[0]}
+          {user?.firstName[0]?.toUpperCase()}
         </Avatar>
 
-        <Stack sx={{ minWidth: 0 }}>
+        <Stack sx={{ minWidth: 0, flex: 1 }}>
           <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap>
-            {USER_NAME}
+            {name ?? <Skeleton width={96} />}
           </Typography>
           <Typography variant="caption" sx={{ color: "text.secondary" }} noWrap>
             <StudyStatus dueCount={dueCount} />
           </Typography>
         </Stack>
+
+        <Tooltip title="Sair">
+          <span>
+            <IconButton
+              aria-label="Sair"
+              size="small"
+              disabled={signingOut}
+              onClick={() => {
+                setSigningOut(true);
+                void signOut();
+              }}
+              sx={{ color: "text.secondary" }}
+            >
+              <LogoutRoundedIcon fontSize="small" />
+            </IconButton>
+          </span>
+        </Tooltip>
       </Stack>
     </Box>
   );
