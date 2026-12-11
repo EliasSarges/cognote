@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import {
+  Box,
   Button,
   Checkbox,
   Chip,
@@ -17,9 +18,10 @@ import {
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import CloseIcon from "@mui/icons-material/Close";
-import type { ExerciseInput, ExerciseType } from "@/lib/api/exercises-api";
+import type { Exercise, ExerciseInput, ExerciseType } from "@/lib/api/exercises-api";
 import { clozeGaps, hasCode } from "@/lib/exercises/rich-text";
 import { MONOSPACE } from "./rich-text";
+import { ClozeField } from "./cloze-field";
 
 /** Same limits as the server. */
 const MAX_LENGTH = 2000;
@@ -46,6 +48,20 @@ const FRONT_LABEL: Record<ExerciseType, string> = {
   typedAnswer: "Pergunta",
 };
 
+/** An exercise as the form edits it. */
+export const toExerciseInput = (
+  exercise: Omit<Exercise, "id" | "noteId" | "state" | "due" | "reps" | "lapses">,
+): ExerciseInput => ({
+  type: exercise.type,
+  front: exercise.front,
+  back: exercise.back,
+  choices: exercise.choices ?? undefined,
+  correctChoice: exercise.correctChoice ?? undefined,
+  isTrue: exercise.isTrue ?? undefined,
+  acceptedAnswers: exercise.acceptedAnswers ?? undefined,
+  exactMatch: exercise.exactMatch,
+});
+
 interface ExerciseFormProps {
   initial?: Partial<ExerciseInput>;
   submitLabel: string;
@@ -70,7 +86,6 @@ export const ExerciseForm = ({ initial, submitLabel, onSubmit, onCancel }: Exerc
   const [exactMatch, setExactMatch] = useState(initial?.exactMatch ?? false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const frontRef = useRef<HTMLTextAreaElement>(null);
 
   const filledChoices = choices.filter((c) => c.trim() !== "").length;
   const ready =
@@ -131,21 +146,6 @@ export const ExerciseForm = ({ initial, submitLabel, onSubmit, onCancel }: Exerc
     }
   };
 
-  /** Wraps the selected text of the main field in a gap; with nothing selected, adds an empty one. */
-  const markGap = () => {
-    const field = frontRef.current;
-    if (!field) return;
-    const { selectionStart: start, selectionEnd: end } = field;
-    const selected = front.slice(start, end);
-    setFront(front.slice(0, start) + `{{c::${selected}}}` + front.slice(end));
-
-    // Keep the gap's content selected (or the caret inside an empty one) to keep typing.
-    requestAnimationFrame(() => {
-      field.focus();
-      field.setSelectionRange(start + 5, start + 5 + selected.length);
-    });
-  };
-
   const explanation = (
     <TextField
       label="Explicação (opcional)"
@@ -181,32 +181,20 @@ export const ExerciseForm = ({ initial, submitLabel, onSubmit, onCancel }: Exerc
         ))}
       </Stack>
 
-      <Stack sx={{ gap: 0.5 }}>
+      {type === "cloze" ? (
+        <ClozeField value={front} onChange={setFront} maxLength={MAX_LENGTH} autoFocus />
+      ) : (
         <TextField
           label={FRONT_LABEL[type]}
           value={front}
           onChange={(e) => setFront(e.target.value)}
           multiline
-          minRows={type === "cloze" ? 3 : 2}
+          minRows={2}
           autoFocus
           size="small"
-          inputRef={frontRef}
-          placeholder={type === "cloze" ? "Em Python, {{c::len}}(xs) conta os itens." : undefined}
           slotProps={{ htmlInput: { maxLength: MAX_LENGTH, style: codeFont(front) } }}
         />
-        {type === "cloze" && (
-          <Stack direction="row" sx={{ alignItems: "center", gap: 1 }}>
-            <Button size="small" onMouseDown={(e) => e.preventDefault()} onClick={markGap}>
-              Marcar lacuna
-            </Button>
-            <Typography variant="caption" color="text.secondary">
-              {clozeGaps(front).length === 0
-                ? "Selecione o trecho a esconder."
-                : `${clozeGaps(front).length} ${clozeGaps(front).length === 1 ? "lacuna" : "lacunas"}`}
-            </Typography>
-          </Stack>
-        )}
-      </Stack>
+      )}
 
       {type === "flashcard" && (
         <TextField
@@ -339,9 +327,28 @@ export const ExerciseForm = ({ initial, submitLabel, onSubmit, onCancel }: Exerc
 
       {type !== "flashcard" && type !== "typedAnswer" && explanation}
 
-      <Typography variant="caption" color={error ? "error" : "text.secondary"}>
-        {error ?? "``` para blocos de código, `assim` no meio do texto · Ctrl + Enter salva"}
-      </Typography>
+      {error ? (
+        <Typography variant="caption" color="error">
+          {error}
+        </Typography>
+      ) : (
+        <Typography variant="caption" color="text.secondary">
+          Ctrl + Enter salva ·{" "}
+          <Tooltip
+            title={
+              <>
+                Bloco de código: escreva ``` numa linha antes e numa depois.
+                <br />
+                Código no meio da frase: envolva com `crases`.
+              </>
+            }
+          >
+            <Box component="span" sx={{ textDecoration: "underline dotted", cursor: "help" }}>
+              como escrever código
+            </Box>
+          </Tooltip>
+        </Typography>
+      )}
 
       <Stack direction="row" sx={{ gap: 1, justifyContent: "flex-end" }}>
         <Button size="small" onClick={onCancel} disabled={saving}>
