@@ -47,7 +47,18 @@ export const DraggableTreeItem = (props: TreeItemProps) => {
           ) : (
             <DescriptionOutlinedIcon fontSize="small" sx={{ color: "text.secondary" }} />
           )}
-          <Box component="span" sx={{ flexGrow: 1, overflow: "hidden", textOverflow: "ellipsis" }}>
+          {/* One line per row: a long title ends in "…" and shows whole on hover. */}
+          <Box
+            component="span"
+            title={String(label)}
+            sx={{
+              flexGrow: 1,
+              minWidth: 0,
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+            }}
+          >
             <HighlightedTitle title={String(label)} />
           </Box>
           <ActionsButton itemId={Number(itemId)} />
