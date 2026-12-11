@@ -124,38 +124,66 @@ export const Lesson = () => {
 
   return (
     <Stack sx={{ flexGrow: 1, minWidth: 0 }}>
-      <Stack
-        direction="row"
-        sx={{ alignItems: "center", gap: 2, p: 2, borderBottom: 1, borderColor: "divider" }}
+      {/* Three columns; the middle one is as wide as the card, so the progress sits right
+          above it. Phones drop the title and give the bar the row. */}
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: { xs: "1fr auto", md: "1fr minmax(0, 640px) 1fr" },
+          alignItems: "center",
+          columnGap: { xs: 1.5, md: 4 },
+          px: 2,
+          py: 1.5,
+          borderBottom: 1,
+          borderColor: "divider",
+        }}
       >
-        <Typography sx={{ fontWeight: "bold" }}>
+        <Typography sx={{ display: { xs: "none", md: "block" }, fontWeight: "bold" }} noWrap>
           {noteId === undefined ? "Revisão" : "Revisão da nota"}
         </Typography>
 
-        <Box sx={{ flexGrow: 1, maxWidth: 480 }}>
+        <Stack direction="row" sx={{ alignItems: "center", gap: 1.5, minWidth: 0 }}>
           {queue !== null && total > 0 && (
-            <LinearProgress
-              variant="determinate"
-              value={(Math.min(index, total) / total) * 100}
-              sx={{ height: 6, borderRadius: 3 }}
-            />
+            <>
+              <LinearProgress
+                variant="determinate"
+                aria-label="Progresso da revisão"
+                value={(Math.min(index, total) / total) * 100}
+                sx={{
+                  flexGrow: 1,
+                  height: 8,
+                  borderRadius: 4,
+                  bgcolor: "action.hover",
+                  "& .MuiLinearProgress-bar": { borderRadius: 4 },
+                }}
+              />
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                sx={{ fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", minWidth: 44 }}
+              >
+                {finished ? `${total} de ${total}` : `${index + 1} de ${total}`}
+              </Typography>
+            </>
           )}
-        </Box>
-
-        {queue !== null && total > 0 && !finished && (
-          <Typography variant="body2" color="text.secondary">
-            {index + 1} de {total}
-          </Typography>
-        )}
+        </Stack>
 
         <Tooltip title="Sair da revisão">
-          <IconButton component={Link} href={closeHref} size="small" sx={{ ml: "auto" }}>
+          <IconButton
+            component={Link}
+            href={closeHref}
+            size="small"
+            aria-label="Sair da revisão"
+            sx={{ justifySelf: "end" }}
+          >
             <CloseIcon fontSize="small" />
           </IconButton>
         </Tooltip>
-      </Stack>
+      </Box>
 
-      <Stack sx={{ flexGrow: 1, alignItems: "center", justifyContent: "center", p: 4 }}>
+      <Stack
+        sx={{ flexGrow: 1, alignItems: "center", justifyContent: "center", p: { xs: 2, md: 4 } }}
+      >
         {error ? (
           <Stack sx={{ alignItems: "center", gap: 2 }}>
             <Typography color="error">{error}</Typography>
@@ -263,9 +291,29 @@ const Card = ({ exercise, revealed, submitting, onReveal, onAnswer }: CardProps)
         ))}
       </Stack>
     ) : (
-      <Button variant="contained" size="large" onClick={onReveal}>
+      <Button
+        variant="contained"
+        size="large"
+        disableElevation
+        onClick={onReveal}
+        sx={{ position: "relative", textTransform: "none", fontWeight: 600, py: 1.25 }}
+      >
         Mostrar resposta
-        <KeyHint sx={{ ml: 1, opacity: 0.8 }}>espaço</KeyHint>
+        {/* Pinned to the edge, so it never pulls the label off center. */}
+        <KeyHint
+          sx={{
+            position: "absolute",
+            right: 12,
+            px: 0.75,
+            borderRadius: 1,
+            border: 1,
+            borderColor: "rgba(255, 255, 255, 0.45)",
+            lineHeight: "18px",
+            opacity: 0.9,
+          }}
+        >
+          espaço
+        </KeyHint>
       </Button>
     )}
   </Stack>
