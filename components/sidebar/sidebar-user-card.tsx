@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Avatar, Box, IconButton, Skeleton, Stack, Tooltip, Typography } from "@mui/material";
 import LogoutRoundedIcon from "@mui/icons-material/LogoutRounded";
 import { useReview } from "@/components/review/review-provider";
+import { useDialogs } from "@/components/dialogs/dialogs-provider";
 import { useSession } from "@/components/session/session-provider";
 
 /**
@@ -13,6 +14,7 @@ import { useSession } from "@/components/session/session-provider";
 export const SidebarUserCard = () => {
   const { dueCount } = useReview();
   const { user, signOut } = useSession();
+  const dialogs = useDialogs();
   const [signingOut, setSigningOut] = useState(false);
 
   const name = user ? `${user.firstName} ${user.lastName}`.trim() : null;
@@ -59,7 +61,13 @@ export const SidebarUserCard = () => {
               aria-label="Sair"
               size="small"
               disabled={signingOut}
-              onClick={() => {
+              onClick={async () => {
+                const confirmed = await dialogs.confirm({
+                  title: "Sair do Cognote?",
+                  message: "Para voltar, entre de novo com seu e-mail e senha.",
+                  confirmLabel: "Sair",
+                });
+                if (!confirmed) return;
                 setSigningOut(true);
                 void signOut();
               }}
