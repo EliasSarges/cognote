@@ -9,7 +9,6 @@ export const SidebarHeader = () => {
       direction="row"
       sx={{
         alignItems: "center",
-        justifyContent: "space-between",
       }}
     >
       {/* Logo and name lead home. A plain Link wrapper: a server component can't pass Link as MUI's `component`. */}
@@ -34,8 +33,6 @@ export const SidebarHeader = () => {
           <Typography sx={{ fontSize: "1.3rem", fontWeight: "bold" }}>Cognote</Typography>
         </Stack>
       </Link>
-
-      <Typography sx={{ textTransform: "capitalize", fontWeight: "medium" }}>elias</Typography>
     </Stack>
   );
 };

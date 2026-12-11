@@ -1,11 +1,17 @@
 import { Suspense } from "react";
-import { Stack } from "@mui/material";
+import { Box, Stack } from "@mui/material";
 import { SidebarHeader } from "./sidebar-header";
-import { SidebarNewNoteButton } from "./sidebar-new-note-button";
-import { ReviewLinkButton, SidebarReviewLink } from "./sidebar-review-link";
+import { SidebarNav, SidebarNavLinks } from "./sidebar-nav";
+import { SidebarNotesHeader } from "./sidebar-notes-header";
 import { SidebarSearch } from "./sidebar-search";
 import { SidebarTreeView } from "./sidebar-tree-view/sidebar-tree-view";
+import { SidebarUserCard } from "./sidebar-user-card";
 
+/**
+ * Top to bottom: brand, search, the app's places (Início, Revisar), the notes, and the user at
+ * the bottom edge. Rows share a 12px inner gutter, so icons line up in one column and counts and
+ * actions in another.
+ */
 export const Sidebar = () => {
   return (
     <Stack
@@ -16,27 +22,33 @@ export const Sidebar = () => {
         bgcolor: "background.sidebar",
         borderRight: 1,
         borderColor: "divider",
-        p: 2,
-        gap: 2,
       }}
     >
-      <SidebarHeader />
+      <Stack sx={{ flex: 1, minHeight: 0, px: 2, pt: 2, pb: 1 }}>
+        <SidebarHeader />
 
-      <SidebarSearch />
+        <Box sx={{ mt: 2 }}>
+          <SidebarSearch />
+        </Box>
 
-      {/* The highlight reads the URL, only known at runtime; the fallback is the same link unhighlighted. */}
-      <Suspense fallback={<ReviewLinkButton active={false} />}>
-        <SidebarReviewLink />
-      </Suspense>
+        <Box sx={{ mt: 1.5 }}>
+          {/* The highlight reads the URL, only known at runtime; the fallback has none. */}
+          <Suspense fallback={<SidebarNavLinks />}>
+            <SidebarNav />
+          </Suspense>
+        </Box>
 
-      {/* The tree reads the selected note from the URL, only known at runtime. */}
-      <Suspense>
-        <SidebarTreeView />
-      </Suspense>
+        <Box sx={{ mt: 3, mb: 0.5 }}>
+          <SidebarNotesHeader />
+        </Box>
 
-      <Stack sx={{ mt: "auto" }}>
-        <SidebarNewNoteButton />
+        {/* The tree reads the selected note from the URL, only known at runtime. */}
+        <Suspense>
+          <SidebarTreeView />
+        </Suspense>
       </Stack>
+
+      <SidebarUserCard />
     </Stack>
   );
 };

@@ -309,6 +309,9 @@ export const SidebarTreeView = () => {
             slots={{ item: DraggableTreeItem }}
             sx={(theme) => ({
               "& [data-dragging]": { opacity: 0.4 },
+              // Same 12px inner gutter as the other sidebar rows, so the arrows line up with the
+              // Revisar icon and the "⋯" with its badge.
+              "& .MuiTreeItem-content": { paddingLeft: "12px", paddingRight: "10px" },
               // The open note: accent text on the accent tint.
               "& .MuiTreeItem-content.Mui-selected": {
                 color: theme.palette.primary.dark,
