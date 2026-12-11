@@ -40,6 +40,19 @@ import type { NoteKind } from "@/lib/api/notes-api";
 
 const subscribeNothing = () => () => {};
 
+/**
+ * Where the drag began. A mouse drag starts from a MouseEvent (clientX/Y); a touch drag from a
+ * TouchEvent, whose coordinates are in its touches.
+ */
+const startPoint = (event: Event | null): { x: number; y: number } | null => {
+  if (typeof TouchEvent !== "undefined" && event instanceof TouchEvent) {
+    const touch = event.touches[0] ?? event.changedTouches[0];
+    return touch ? { x: touch.clientX, y: touch.clientY } : null;
+  }
+  if (event instanceof MouseEvent) return { x: event.clientX, y: event.clientY };
+  return null;
+};
+
 /** How long to hover over a collapsed item before it expands. */
 const AUTO_EXPAND_DELAY = 600;
 
@@ -178,9 +191,10 @@ export const SidebarTreeView = () => {
     activeItemId: string,
     { activatorEvent, delta }: Pick<DragMoveEvent, "activatorEvent" | "delta">,
   ): DropTarget => {
-    const { clientX, clientY } = activatorEvent as PointerEvent;
-    const x = clientX + delta.x;
-    const y = clientY + delta.y;
+    const start = startPoint(activatorEvent);
+    if (!start) return null;
+    const x = start.x + delta.x;
+    const y = start.y + delta.y;
 
     const row = document
       .elementsFromPoint(x, y)
@@ -216,21 +230,25 @@ export const SidebarTreeView = () => {
   };
 
   const handleDragEnd = (event: DragEndEvent) => {
-    const sourceId = String(event.active.id);
-    const target = resolveDropTarget(sourceId, event);
+    // Whatever happens below, the drag is over: never leave a row stuck as "dragging".
+    try {
+      const sourceId = String(event.active.id);
+      const target = resolveDropTarget(sourceId, event);
 
-    const move = target
-      ? resolveMove(notes, Number(sourceId), Number(target.id), target.position)
-      : null;
+      const move = target
+        ? resolveMove(notes, Number(sourceId), Number(target.id), target.position)
+        : null;
 
-    if (target && move) {
-      void moveNote(Number(sourceId), move.parentId, move.index);
+      if (target && move) {
+        void moveNote(Number(sourceId), move.parentId, move.index);
 
-      if (target.position === "inside") {
-        setShownExpanded((prev) => (prev.includes(target.id) ? prev : [...prev, target.id]));
+        if (target.position === "inside") {
+          setShownExpanded((prev) => (prev.includes(target.id) ? prev : [...prev, target.id]));
+        }
       }
+    } finally {
+      reset();
     }
-    reset();
   };
 
   const activeNode = activeId ? findNode(items, activeId) : null;
