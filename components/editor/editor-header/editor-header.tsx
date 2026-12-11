@@ -18,6 +18,7 @@ import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import { useNotes } from "@/components/notes/notes-provider";
 import { useItemActions } from "@/components/notes/use-item-actions";
 import { pathTo } from "@/lib/notes/notes-tree";
+import { MobileSidebarButton } from "@/components/sidebar/mobile-sidebar";
 import { FolderCrumb } from "./folder-crumb";
 import { SaveStatusLabel, useSaveStatus } from "../save-status";
 
@@ -52,21 +53,34 @@ export const EditorHeader = ({ slug }: EditorHeaderProps) => {
         alignItems: "center",
         borderBottom: 1,
         borderColor: "divider",
-        p: 2,
+        p: { xs: 1, md: 2 },
+        gap: 1,
       }}
     >
+      <MobileSidebarButton />
+
       {/* Same on the server and the first client render (not hydrated), then until the slug and
           the list arrive. */}
       {!hydrated || loading || slug === undefined ? (
         <Skeleton variant="text" width={180} />
       ) : (
-        <Breadcrumbs>
+        <Breadcrumbs
+          sx={{
+            minWidth: 0,
+            "& .MuiBreadcrumbs-ol": { flexWrap: "nowrap" },
+            "& .MuiBreadcrumbs-li": { minWidth: 0 },
+            // Phones show only the open note; the folders come back from "sm" up.
+            "& .MuiBreadcrumbs-li:not(:last-of-type), & .MuiBreadcrumbs-separator": {
+              display: { xs: "none", sm: "flex" },
+            },
+          }}
+        >
           {path.map((item) =>
             // Folders list their contents; the last crumb is the open note itself.
             item.kind === "folder" ? (
               <FolderCrumb key={item.id} folder={item} currentNoteId={noteId} />
             ) : (
-              <Typography key={item.id} color="text.primary">
+              <Typography key={item.id} color="text.primary" noWrap>
                 {item.title}
               </Typography>
             ),
@@ -74,7 +88,7 @@ export const EditorHeader = ({ slug }: EditorHeaderProps) => {
         </Breadcrumbs>
       )}
 
-      <Stack direction="row" sx={{ ml: "auto", alignItems: "center" }}>
+      <Stack direction="row" sx={{ ml: "auto", alignItems: "center", flexShrink: 0 }}>
         {note && <SaveStatusLabel />}
 
         <Tooltip title={exercisesPanel.open ? "Fechar exercícios" : "Exercícios desta nota"}>
@@ -103,7 +117,12 @@ export const EditorHeader = ({ slug }: EditorHeaderProps) => {
         </Tooltip>
 
         <Tooltip title="Nova nota nesta pasta">
-          <IconButton size="small" onClick={() => actions.newNote(folderId)}>
+          {/* Phones: "Nova Nota" lives in the menu, keeping this row narrow. */}
+          <IconButton
+            size="small"
+            onClick={() => actions.newNote(folderId)}
+            sx={{ display: { xs: "none", sm: "inline-flex" } }}
+          >
             <NoteAddOutlinedIcon fontSize="small" />
           </IconButton>
         </Tooltip>

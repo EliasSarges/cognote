@@ -120,7 +120,13 @@ const ActionsButton = ({ itemId }: { itemId: number }) => {
           stop(e);
           setAnchor(e.currentTarget);
         }}
-        sx={{ p: 0.25, opacity: anchor ? 1 : 0, ".MuiTreeItem-content:hover &": { opacity: 1 } }}
+        sx={{
+          p: 0.25,
+          opacity: anchor ? 1 : 0,
+          ".MuiTreeItem-content:hover &": { opacity: 1 },
+          // Touch screens have no hover to reveal it.
+          "@media (hover: none)": { opacity: 1 },
+        }}
       >
         <MoreHorizIcon fontSize="small" />
       </IconButton>

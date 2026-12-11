@@ -1,8 +1,11 @@
 import type { ReactNode } from "react";
 import { Box, Skeleton, Stack } from "@mui/material";
 
-/** Matches BlockNote's own side padding, so the title lines up with the text. */
-const EDITOR_INSET = "54px";
+/**
+ * Matches BlockNote's side padding, so the title lines up with the text. BlockNote's 54px leaves
+ * room for its drag handle; phones have no hover to show it, so globals.css narrows it there too.
+ */
+const EDITOR_INSET = { xs: "16px", md: "54px" };
 
 /**
  * Layout of the note editor: title on top, body below. The loaded editor and its skeleton

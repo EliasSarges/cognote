@@ -127,7 +127,9 @@ const NoteEditor = ({ note }: { note: Note }) => {
         <InputBase
           value={title}
           placeholder={UNTITLED}
-          onChange={(e) => handleTitleChange(e.target.value)}
+          // Multiline only so long titles wrap on narrow screens; a title stays one line.
+          multiline
+          onChange={(e) => handleTitleChange(e.target.value.replace(/\n/g, " "))}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();
@@ -136,7 +138,7 @@ const NoteEditor = ({ note }: { note: Note }) => {
           }}
           inputProps={{ maxLength: 200 }}
           fullWidth
-          sx={{ fontSize: "2rem", fontWeight: "bold" }}
+          sx={{ fontSize: { xs: "1.6rem", md: "2rem" }, fontWeight: "bold", lineHeight: 1.25 }}
         />
       }
     >

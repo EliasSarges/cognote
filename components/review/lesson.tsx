@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import type { SxProps, Theme } from "@mui/material/styles";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -235,7 +236,7 @@ const Card = ({ exercise, revealed, submitting, onReveal, onAnswer }: CardProps)
     </Stack>
 
     {revealed ? (
-      <Stack direction="row" sx={{ gap: 1.5 }}>
+      <Stack direction="row" sx={{ gap: { xs: 1, sm: 1.5 } }}>
         {RATINGS.map((rating, i) => (
           <Button
             key={rating}
@@ -243,11 +244,20 @@ const Card = ({ exercise, revealed, submitting, onReveal, onAnswer }: CardProps)
             color={RATING_COLOR[rating]}
             disabled={submitting}
             onClick={() => onAnswer(rating)}
-            sx={{ flex: 1, flexDirection: "column", py: 1, gap: 0.25, textTransform: "none" }}
+            sx={{
+              flex: 1,
+              minWidth: 0,
+              flexDirection: "column",
+              py: { xs: 1.25, sm: 1 },
+              px: 0.5,
+              gap: 0.25,
+              textTransform: "none",
+            }}
           >
             <Typography sx={{ fontWeight: "bold" }}>{RATING_LABEL[rating]}</Typography>
             <Typography variant="caption" color="text.secondary">
-              {formatInterval(exercise.nextDue[rating])} · {i + 1}
+              {formatInterval(exercise.nextDue[rating])}
+              <KeyHint> · {i + 1}</KeyHint>
             </Typography>
           </Button>
         ))}
@@ -255,9 +265,7 @@ const Card = ({ exercise, revealed, submitting, onReveal, onAnswer }: CardProps)
     ) : (
       <Button variant="contained" size="large" onClick={onReveal}>
         Mostrar resposta
-        <Typography component="span" variant="caption" sx={{ ml: 1, opacity: 0.8 }}>
-          espaço
-        </Typography>
+        <KeyHint sx={{ ml: 1, opacity: 0.8 }}>espaço</KeyHint>
       </Button>
     )}
   </Stack>
@@ -304,4 +312,15 @@ export const LessonSkeleton = () => (
     <Skeleton variant="rounded" height={240} />
     <Skeleton variant="rounded" height={44} />
   </Stack>
+);
+
+/** A keyboard shortcut next to its button; hidden on touch screens, where there is no keyboard. */
+const KeyHint = ({ children, sx }: { children: ReactNode; sx?: SxProps<Theme> }) => (
+  <Typography
+    component="span"
+    variant="caption"
+    sx={[{ "@media (hover: none)": { display: "none" } }, ...(Array.isArray(sx) ? sx : [sx])]}
+  >
+    {children}
+  </Typography>
 );

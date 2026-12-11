@@ -17,3 +17,11 @@ body {
   padding: 0;
   box-sizing: border-box;
 }
+
+/* Phones and small tablets (below MUI's "md"): BlockNote's side padding shrinks to match
+   EditorShell's inset; its drag handle needs hover, which touch screens don't have. */
+@media (max-width: 899.95px) {
+  .bn-container .bn-editor {
+    padding-inline: 16px;
+  }
+}

@@ -5,7 +5,8 @@ import { useParams, useRouter } from "next/navigation";
 import {
   DndContext,
   DragOverlay,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   useSensor,
   useSensors,
   type DragEndEvent,
@@ -126,8 +127,12 @@ export const SidebarTreeView = () => {
   const [dropTarget, setDropTarget] = useState<DropTarget>(null);
   const expandTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Require a small movement before dragging so clicks still select/expand.
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
+  // Mouse: a small movement starts the drag, so clicks still select/expand.
+  // Touch: a long press does, so a swipe still scrolls the list.
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
+  );
 
   const clearExpandTimer = () => {
     if (expandTimer.current) clearTimeout(expandTimer.current);
@@ -230,6 +235,8 @@ export const SidebarTreeView = () => {
     if (!itemId) return;
 
     e.preventDefault();
+    // A long press on touch screens both starts a drag and fires this; the drag wins.
+    if (activeId) return;
     setContextMenu({ top: e.clientY, left: e.clientX, itemId });
   };
 

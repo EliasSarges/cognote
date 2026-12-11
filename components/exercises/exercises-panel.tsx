@@ -3,7 +3,16 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Box, Button, IconButton, Skeleton, Stack, Tooltip, Typography } from "@mui/material";
+import {
+  Box,
+  Button,
+  Drawer,
+  IconButton,
+  Skeleton,
+  Stack,
+  Tooltip,
+  Typography,
+} from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import CloseIcon from "@mui/icons-material/Close";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
@@ -23,33 +32,75 @@ const STATE_LABEL: Record<CardState, string> = {
   relearning: "Reaprendendo",
 };
 
-/** "Exercícios desta nota": the open note's flashcards, beside the editor. */
+/**
+ * "Exercícios desta nota": the open note's flashcards. A column beside the editor on desktop,
+ * a sheet from the bottom on small screens.
+ */
 export const ExercisesPanel = () => {
-  const { open, setOpen } = useExercisesPanel();
+  const { open, setOpen, isDesktop } = useExercisesPanel();
   const { slug } = useParams<{ slug: string }>();
   const noteId = Number(slug);
+
+  // The sheet belongs to the note it was opened on: leaving the note closes it.
+  useEffect(() => {
+    if (isDesktop) return;
+    return () => setOpen(false);
+  }, [noteId, isDesktop, setOpen]);
+
+  if (isDesktop) {
+    if (!open) return null;
+    return (
+      <Stack
+        component="aside"
+        aria-label="Exercícios desta nota"
+        sx={{
+          width: "22rem",
+          flexShrink: 0,
+          borderLeft: 1,
+          borderColor: "divider",
+          bgcolor: "background.paper",
+          overflowY: "auto",
+        }}
+      >
+        <PanelContent noteId={noteId} onClose={() => setOpen(false)} />
+      </Stack>
+    );
+  }
+
+  return (
+    <Drawer
+      anchor="bottom"
+      open={open}
+      onClose={() => setOpen(false)}
+      slotProps={{
+        paper: {
+          "aria-label": "Exercícios desta nota",
+          sx: {
+            maxHeight: "85dvh",
+            borderTopLeftRadius: 16,
+            borderTopRightRadius: 16,
+            bgcolor: "background.paper",
+            // Clears the home indicator on phones with no home button.
+            pb: "env(safe-area-inset-bottom)",
+          },
+        },
+      }}
+    >
+      <PanelContent noteId={noteId} onClose={() => setOpen(false)} />
+    </Drawer>
+  );
+};
+
+const PanelContent = ({ noteId, onClose }: { noteId: number; onClose: () => void }) => {
   const { items, revision } = useNotes();
   const isFolder = items.find((item) => item.id === noteId)?.kind === "folder";
 
-  if (!open) return null;
-
   return (
-    <Stack
-      component="aside"
-      aria-label="Exercícios desta nota"
-      sx={{
-        width: "22rem",
-        flexShrink: 0,
-        borderLeft: 1,
-        borderColor: "divider",
-        bgcolor: "background.paper",
-        overflowY: "auto",
-      }}
-    >
+    <>
       <Stack direction="row" sx={{ alignItems: "center", px: 2, py: 1.5, gap: 1 }}>
         <Typography sx={{ fontWeight: "bold" }}>Exercícios desta nota</Typography>
         <Tooltip title="Fechar">
-          <IconButton size="small" sx={{ ml: "auto" }} onClick={() => setOpen(false)}>
+          <IconButton size="small" sx={{ ml: "auto" }} onClick={onClose}>
             <CloseIcon fontSize="small" />
           </IconButton>
         </Tooltip>
@@ -63,7 +114,7 @@ export const ExercisesPanel = () => {
         // key: a different note (or a refresh) starts from a clean list.
         <NoteExercises key={`${noteId}:${revision}`} noteId={noteId} />
       )}
-    </Stack>
+    </>
   );
 };
 
@@ -245,6 +296,8 @@ const ExerciseItem = ({ exercise, onEdit, onRemove }: ExerciseItemProps) => {
           sx={{
             ml: "auto",
             opacity: 0,
+            // Touch screens have no hover to reveal them.
+            "@media (hover: none)": { opacity: 1 },
             transition: "opacity 120ms",
             "&:focus-within": { opacity: 1 },
           }}

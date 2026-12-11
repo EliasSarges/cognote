@@ -11,9 +11,8 @@ export const Sidebar = () => {
     <Stack
       sx={{
         height: "100%",
-        width: "20rem",
-        // Keeps its width when the editor's content is wide.
-        flexShrink: 0,
+        // The container sets the width: the layout column on desktop, the drawer on mobile.
+        width: "100%",
         bgcolor: "background.sidebar",
         borderRight: 1,
         borderColor: "divider",
