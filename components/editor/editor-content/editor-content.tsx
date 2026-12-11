@@ -14,6 +14,7 @@ import { useNotes } from "@/components/notes/notes-provider";
 import { useDebouncedCallback } from "@/lib/hooks/use-debounced-callback";
 import { useSaveStatus } from "../save-status";
 import { EditorShell, EditorSkeleton } from "../editor-shell";
+import { EditorToolbar } from "./editor-toolbar";
 
 /** Same default the server uses for a blank title. */
 const UNTITLED = "Sem título";
@@ -149,11 +150,15 @@ const NoteEditor = ({ note }: { note: Note }) => {
         <BlockNoteView
           editor={editor}
           theme={theme}
+          // Replaced below by a toolbar that fits phones.
+          formattingToolbar={false}
           onChange={() => {
             setStatus("saving");
             saveContent();
           }}
-        />
+        >
+          <EditorToolbar />
+        </BlockNoteView>
       </BlockNoteContext.Provider>
     </EditorShell>
   );

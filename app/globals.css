@@ -50,3 +50,11 @@ body {
   cursor: var(--text-pointer);
   caret-color: #c04a22;
 }
+
+/* BlockNote's floating toolbars never get wider than the screen; whatever doesn't fit scrolls
+   inside the toolbar instead of widening the page. */
+.bn-container .bn-toolbar {
+  max-width: calc(100vw - 16px);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
