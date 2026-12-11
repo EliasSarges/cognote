@@ -4,6 +4,7 @@ import { useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import { Box, Button, ButtonBase, Chip, Skeleton, Stack, Typography } from "@mui/material";
 import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
+import ShuffleRoundedIcon from "@mui/icons-material/ShuffleRounded";
 import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import StyleOutlinedIcon from "@mui/icons-material/StyleOutlined";
@@ -153,20 +154,34 @@ const ReviewCard = () => {
           </Typography>
         )}
         <Typography color="text.secondary">
-          {dueCount === 1 ? "card para hoje" : "cards para hoje"}
+          {dueCount === 0 ? "tudo em dia" : dueCount === 1 ? "card para hoje" : "cards para hoje"}
         </Typography>
       </Stack>
 
-      <Button
-        component={Link}
-        href="/review"
-        variant={hasDue ? "contained" : "outlined"}
-        disableElevation
-        endIcon={<ArrowForwardRoundedIcon />}
-        sx={{ mt: "auto", textTransform: "none", borderRadius: 2, alignSelf: "flex-start" }}
-      >
-        {hasDue ? "Começar revisão" : "Tudo em dia"}
-      </Button>
+      {/* With nothing due, free practice takes the main spot. */}
+      <Stack direction="row" sx={{ mt: "auto", gap: 1, flexWrap: "wrap" }}>
+        {hasDue && (
+          <Button
+            component={Link}
+            href="/review"
+            variant="contained"
+            disableElevation
+            endIcon={<ArrowForwardRoundedIcon />}
+            sx={{ textTransform: "none", borderRadius: 2 }}
+          >
+            Começar revisão
+          </Button>
+        )}
+        <Button
+          component={Link}
+          href="/review?mode=practice"
+          variant={hasDue ? "text" : "outlined"}
+          startIcon={<ShuffleRoundedIcon />}
+          sx={{ textTransform: "none", borderRadius: 2 }}
+        >
+          Treino livre
+        </Button>
+      </Stack>
     </Card>
   );
 };

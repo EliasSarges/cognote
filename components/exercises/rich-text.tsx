@@ -14,13 +14,15 @@ interface RichTextProps extends Omit<TypographyProps, "children"> {
   text: string;
   /** Cloze: draws each gap with this (an input in a lesson, a highlight elsewhere). */
   renderGap?: (index: number, inCode: boolean) => ReactNode;
+  /** Code blocks break their lines instead of scrolling sideways; for narrow previews. */
+  wrapCode?: boolean;
 }
 
 /**
  * An exercise text: paragraphs, ``` code blocks ``` (indentation kept, scrolls sideways when
  * long) and `inline code`. With `renderGap`, {{c::gaps}} are drawn by the caller.
  */
-export const RichText = ({ text, renderGap, sx, ...typography }: RichTextProps) => {
+export const RichText = ({ text, renderGap, wrapCode, sx, ...typography }: RichTextProps) => {
   const blocks = parseRichText(text, renderGap !== undefined);
 
   const inline = (parts: Inline[]) =>
@@ -57,6 +59,8 @@ export const RichText = ({ text, renderGap, sx, ...typography }: RichTextProps) 
             aria-label={block.language ? `Código ${block.language}` : "Código"}
             sx={{
               m: 0,
+              // Own spacing: the reset above would win over the parent's gap between blocks.
+              "* + &": { mt: 1.25 },
               p: 1.5,
               borderRadius: 2,
               overflowX: "auto",
@@ -65,8 +69,12 @@ export const RichText = ({ text, renderGap, sx, ...typography }: RichTextProps) 
               fontFamily: MONOSPACE,
               fontSize: "0.85em",
               lineHeight: 1.6,
-              whiteSpace: "pre",
+              whiteSpace: wrapCode ? "pre-wrap" : "pre",
+              overflowWrap: wrapCode ? "anywhere" : undefined,
               tabSize: 4,
+              // A thin, light scrollbar that belongs on the dark block.
+              scrollbarWidth: "thin",
+              scrollbarColor: "rgba(241, 233, 221, 0.35) transparent",
               // Inline code styles don't apply inside a block.
               "& code": { bgcolor: "transparent", p: 0, fontSize: "1em" },
             }}

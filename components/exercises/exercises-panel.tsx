@@ -18,6 +18,7 @@ import CloseIcon from "@mui/icons-material/Close";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import PlayArrowRoundedIcon from "@mui/icons-material/PlayArrowRounded";
+import ShuffleRoundedIcon from "@mui/icons-material/ShuffleRounded";
 import {
   exercisesApi,
   type CardState,
@@ -29,8 +30,9 @@ import { formatInterval, isDue } from "@/lib/exercises/format-interval";
 import { useDialogs } from "@/components/dialogs/dialogs-provider";
 import { useNotes } from "@/components/notes/notes-provider";
 import { useReview } from "@/components/review/review-provider";
-import { ExerciseForm, TYPE_LABEL } from "./exercise-form";
+import { ExerciseForm, toExerciseInput, TYPE_LABEL } from "./exercise-form";
 import { RichText } from "./rich-text";
+import { palette } from "@/app/palette";
 import { clearExerciseDraft, useExerciseDraft } from "@/lib/exercises/exercise-draft";
 import { useExercisesPanel } from "./exercises-panel-state";
 
@@ -205,15 +207,32 @@ const NoteExercises = ({ noteId }: { noteId: number }) => {
 
   return (
     <Stack sx={{ px: 2, pb: 2, gap: 1.5 }}>
-      {dueCount > 0 && (
-        <Button
-          component={Link}
-          href={`/review?note=${noteId}`}
-          variant="contained"
-          startIcon={<PlayArrowRoundedIcon />}
-        >
-          Praticar esta nota ({dueCount})
-        </Button>
+      {exercises.length > 0 && (
+        <Stack direction="row" sx={{ gap: 1 }}>
+          {dueCount > 0 && (
+            <Button
+              component={Link}
+              href={`/review?note=${noteId}`}
+              variant="contained"
+              startIcon={<PlayArrowRoundedIcon />}
+              sx={PANEL_BUTTON}
+            >
+              Revisar ({dueCount})
+            </Button>
+          )}
+          {/* Any time, due or not; the schedule stays as it is. */}
+          <Tooltip title="Exercícios sorteados desta nota, sem mudar a agenda de revisão">
+            <Button
+              component={Link}
+              href={`/review?note=${noteId}&mode=practice`}
+              variant="outlined"
+              startIcon={<ShuffleRoundedIcon />}
+              sx={PANEL_BUTTON}
+            >
+              Treino livre
+            </Button>
+          </Tooltip>
+        </Stack>
       )}
 
       {showForm ? (
@@ -228,8 +247,13 @@ const NoteExercises = ({ noteId }: { noteId: number }) => {
           />
         </Box>
       ) : (
-        <Button variant="outlined" startIcon={<AddIcon />} onClick={() => setCreating(true)}>
-          Criar exercício manual
+        <Button
+          variant="outlined"
+          startIcon={<AddIcon />}
+          onClick={() => setCreating(true)}
+          sx={{ textTransform: "none", fontWeight: 600 }}
+        >
+          Criar exercício
         </Button>
       )}
 
@@ -246,7 +270,7 @@ const NoteExercises = ({ noteId }: { noteId: number }) => {
             sx={{ p: 1.5, border: 1, borderColor: "primary.main", borderRadius: 2 }}
           >
             <ExerciseForm
-              initial={toInput(exercise)}
+              initial={toExerciseInput(exercise)}
               submitLabel="Salvar"
               onSubmit={(input) => update(exercise.id, input)}
               onCancel={() => setEditingId(null)}
@@ -289,10 +313,13 @@ const ExerciseItem = ({ exercise, onEdit, onRemove }: ExerciseItemProps) => {
       <Clamped>
         <RichText
           text={exercise.front}
+          wrapCode
           sx={{ fontWeight: "medium" }}
           renderGap={
             exercise.type === "cloze"
-              ? (index) => <GapPreview answer={clozeGaps(exercise.front)[index]} />
+              ? (index, inCode) => (
+                  <GapPreview answer={clozeGaps(exercise.front)[index]} inCode={inCode} />
+                )
               : undefined
           }
         />
@@ -333,18 +360,6 @@ const ExerciseItem = ({ exercise, onEdit, onRemove }: ExerciseItemProps) => {
   );
 };
 
-/** The exercise as the form edits it. */
-const toInput = (exercise: Exercise): ExerciseInput => ({
-  type: exercise.type,
-  front: exercise.front,
-  back: exercise.back,
-  choices: exercise.choices ?? undefined,
-  correctChoice: exercise.correctChoice ?? undefined,
-  isTrue: exercise.isTrue ?? undefined,
-  acceptedAnswers: exercise.acceptedAnswers ?? undefined,
-  exactMatch: exercise.exactMatch,
-});
-
 /** The answer, in a line or two: what makes the exercise right. */
 const ExerciseAnswer = ({ exercise }: { exercise: Exercise }) => {
   const answer =
@@ -359,20 +374,34 @@ const ExerciseAnswer = ({ exercise }: { exercise: Exercise }) => {
 
   return (
     <Clamped lines={2}>
-      <RichText text={answer} variant="body2" color="text.secondary" />
+      <RichText text={answer} variant="body2" color="text.secondary" wrapCode />
     </Clamped>
   );
 };
 
-/** A gap shown with its answer, as in the note. */
-const GapPreview = ({ answer }: { answer: string }) => (
+/** A gap shown with its answer; on a dark code block, in a light tone that reads there. */
+const GapPreview = ({ answer, inCode }: { answer: string; inCode: boolean }) => (
   <Box
     component="span"
-    sx={{ color: "primary.dark", borderBottom: 2, borderColor: "primary.light", fontWeight: 600 }}
+    sx={{
+      color: inCode ? palette.accentSoft : "primary.dark",
+      borderBottom: 2,
+      borderColor: inCode ? palette.accentSoft : "primary.light",
+      fontWeight: 600,
+    }}
   >
     {answer}
   </Box>
 );
+
+/** The panel's side-by-side buttons: one line each, sharing the width. */
+const PANEL_BUTTON = {
+  flex: 1,
+  minWidth: 0,
+  whiteSpace: "nowrap",
+  textTransform: "none",
+  fontWeight: 600,
+} as const;
 
 /** Cuts long content (code blocks included) at a few lines. */
 const Clamped = ({ children, lines = 6 }: { children: React.ReactNode; lines?: number }) => (

@@ -20,7 +20,7 @@ export type ExerciseInput = {
 };
 
 /** The fields of an exercise as the server sends them back. */
-type ExerciseFields = {
+export type ExerciseFields = {
   type: ExerciseType;
   front: string;
   back: string | null;
@@ -58,6 +58,27 @@ export type DueExercise = ExerciseFields & {
   nextDue: Record<Rating, string>;
 };
 
+/** The fields that make up an exercise's content, e.g. to merge an update into a queue item. */
+export const exerciseFields = ({
+  type,
+  front,
+  back,
+  choices,
+  correctChoice,
+  isTrue,
+  acceptedAnswers,
+  exactMatch,
+}: ExerciseFields): ExerciseFields => ({
+  type,
+  front,
+  back,
+  choices,
+  correctChoice,
+  isTrue,
+  acceptedAnswers,
+  exactMatch,
+});
+
 export const exercisesApi = {
   listByNote: (noteId: number) => request<Exercise[]>(`/notes/${noteId}/exercises`),
 
@@ -72,6 +93,12 @@ export const exercisesApi = {
   /** The review queue, most overdue first; only one note's exercises when `noteId` is given. */
   due: (noteId?: number) =>
     request<DueExercise[]>(noteId === undefined ? "/reviews/due" : `/reviews/due?noteId=${noteId}`),
+
+  /** Free practice: random exercises, due or not; answers to them are not recorded. */
+  practice: (noteId?: number) =>
+    request<DueExercise[]>(
+      noteId === undefined ? "/reviews/practice" : `/reviews/practice?noteId=${noteId}`,
+    ),
 
   dueCount: () => request<{ count: number }>("/reviews/due/count"),
 

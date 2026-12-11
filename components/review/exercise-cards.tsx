@@ -1,9 +1,26 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { SxProps, Theme } from "@mui/material/styles";
 import Link from "next/link";
-import { Box, Button, Divider, InputBase, Stack, TextField, Typography } from "@mui/material";
+import {
+  Box,
+  Button,
+  Divider,
+  IconButton,
+  InputBase,
+  ListItemIcon,
+  ListItemText,
+  Menu,
+  MenuItem,
+  Stack,
+  TextField,
+  Tooltip,
+  Typography,
+} from "@mui/material";
+import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
+import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
+import OpenInNewRoundedIcon from "@mui/icons-material/OpenInNewRounded";
 import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import { RATINGS, type DueExercise, type Rating } from "@/lib/api/exercises-api";
@@ -32,37 +49,58 @@ const VERDICT_COLOR: Record<Verdict, "success" | "warning" | "error"> = {
   wrong: "error",
 };
 
+/** What was answered, for the end-of-session summary. */
+export interface AnswerDetail {
+  verdict?: Verdict;
+  /** What the user chose or typed. */
+  response?: string;
+  /** Counted as right with "Eu acertei" after the check said wrong. */
+  overridden?: boolean;
+}
+
 export interface ExerciseCardProps {
   exercise: DueExercise;
   submitting: boolean;
-  onAnswer: (rating: Rating) => void;
+  onAnswer: (rating: Rating, detail?: AnswerDetail) => void;
+  onEdit: () => void;
+  /** Show when each answer brings the exercise back; off in free practice, which records nothing. */
+  showIntervals?: boolean;
 }
 
+/** Opens the exercise for editing; every card's menu offers it. */
+const EditContext = createContext<() => void>(() => {});
+
 /** One exercise in a lesson, asked the way its type asks it. */
-export const ExerciseCard = (props: ExerciseCardProps) => {
-  switch (props.exercise.type) {
-    case "cloze":
-      return <ClozeCard {...props} />;
-    case "multipleChoice":
-      return <MultipleChoiceCard {...props} />;
-    case "trueFalse":
-      return <TrueFalseCard {...props} />;
-    case "typedAnswer":
-      return <TypedAnswerCard {...props} />;
-    default:
-      return <FlashcardCard {...props} />;
-  }
-};
+export const ExerciseCard = (props: ExerciseCardProps) => (
+  <EditContext.Provider value={props.onEdit}>
+    {props.exercise.type === "cloze" ? (
+      <ClozeCard {...props} />
+    ) : props.exercise.type === "multipleChoice" ? (
+      <MultipleChoiceCard {...props} />
+    ) : props.exercise.type === "trueFalse" ? (
+      <TrueFalseCard {...props} />
+    ) : props.exercise.type === "typedAnswer" ? (
+      <TypedAnswerCard {...props} />
+    ) : (
+      <FlashcardCard {...props} />
+    )}
+  </EditContext.Provider>
+);
 
 // Flashcard: show the answer, then the user rates how well they remembered.
 
-const FlashcardCard = ({ exercise, submitting, onAnswer }: ExerciseCardProps) => {
+const FlashcardCard = ({
+  exercise,
+  submitting,
+  onAnswer,
+  showIntervals = true,
+}: ExerciseCardProps) => {
   const [revealed, setRevealed] = useState(false);
 
   // Space or Enter shows the answer; 1 to 4 answer it.
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || inMenu(e)) return;
       if (!revealed && (e.key === " " || e.key === "Enter")) {
         e.preventDefault();
         setRevealed(true);
@@ -108,8 +146,8 @@ const FlashcardCard = ({ exercise, submitting, onAnswer }: ExerciseCardProps) =>
               >
                 <Typography sx={{ fontWeight: "bold" }}>{RATING_LABEL[rating]}</Typography>
                 <Typography variant="caption" color="text.secondary">
-                  {formatInterval(exercise.nextDue[rating])}
-                  <KeyHint> · {i + 1}</KeyHint>
+                  {showIntervals && formatInterval(exercise.nextDue[rating])}
+                  <KeyHint>{showIntervals ? ` · ${i + 1}` : i + 1}</KeyHint>
                 </Typography>
               </Button>
             ))}
@@ -193,7 +231,9 @@ const MultipleChoiceCard = ({ exercise, submitting, onAnswer }: ExerciseCardProp
             verdict={verdict}
             explanation={exercise.back}
             submitting={submitting}
-            onContinue={() => onAnswer(VERDICT_RATING[verdict])}
+            onContinue={() =>
+              onAnswer(VERDICT_RATING[verdict], { verdict, response: choices[picked ?? 0] })
+            }
           />
         )
       }
@@ -261,7 +301,12 @@ const TrueFalseCard = ({ exercise, submitting, onAnswer }: ExerciseCardProps) =>
             }
             explanation={exercise.back}
             submitting={submitting}
-            onContinue={() => onAnswer(VERDICT_RATING[verdict])}
+            onContinue={() =>
+              onAnswer(VERDICT_RATING[verdict], {
+                verdict,
+                response: picked ? "Verdadeiro" : "Falso",
+              })
+            }
           />
         )
       }
@@ -321,8 +366,12 @@ const TypedAnswerCard = ({ exercise, submitting, onAnswer }: ExerciseCardProps) 
             expected={verdict === "right" ? undefined : answer}
             asCode={exercise.exactMatch}
             submitting={submitting}
-            onContinue={() => onAnswer(VERDICT_RATING[verdict])}
-            onOverride={verdict === "wrong" ? () => onAnswer("hard") : undefined}
+            onContinue={() => onAnswer(VERDICT_RATING[verdict], { verdict, response: typed })}
+            onOverride={
+              verdict === "wrong"
+                ? () => onAnswer("hard", { verdict, response: typed, overridden: true })
+                : undefined
+            }
           />
         ) : (
           <PrimaryButton onClick={check} disabled={typed.trim() === ""} hint="enter">
@@ -443,8 +492,15 @@ const ClozeCard = ({ exercise, submitting, onAnswer }: ExerciseCardProps) => {
             message={verdict === "wrong" ? "As respostas certas estão em verde." : undefined}
             explanation={exercise.back}
             submitting={submitting}
-            onContinue={() => onAnswer(VERDICT_RATING[verdict])}
-            onOverride={verdict === "wrong" ? () => onAnswer("hard") : undefined}
+            onContinue={() =>
+              onAnswer(VERDICT_RATING[verdict], { verdict, response: values.join(" · ") })
+            }
+            onOverride={
+              verdict === "wrong"
+                ? () =>
+                    onAnswer("hard", { verdict, response: values.join(" · "), overridden: true })
+                : undefined
+            }
           />
         ) : (
           <PrimaryButton
@@ -485,20 +541,22 @@ const CardLayout = ({ exercise, label, front, body, footer }: CardLayoutProps) =
         bgcolor: "background.paper",
       }}
     >
-      <Typography
-        component={Link}
-        href={`/content/${exercise.noteId}`}
-        variant="caption"
-        sx={{
-          alignSelf: "flex-start",
-          color: "text.secondary",
-          textDecoration: "none",
-          "&:hover": { textDecoration: "underline" },
-        }}
-      >
-        {exercise.noteTitle}
-        {label && ` · ${label}`}
-      </Typography>
+      <Stack direction="row" sx={{ alignItems: "center", gap: 1, mt: -1, mr: -1 }}>
+        <Typography
+          component={Link}
+          href={`/content/${exercise.noteId}`}
+          variant="caption"
+          sx={{
+            color: "text.secondary",
+            textDecoration: "none",
+            "&:hover": { textDecoration: "underline" },
+          }}
+        >
+          {exercise.noteTitle}
+          {label && ` · ${label}`}
+        </Typography>
+        <CardMenu noteId={exercise.noteId} />
+      </Stack>
 
       {front ?? (
         <RichText text={exercise.front} sx={{ fontSize: "1.4rem", fontWeight: "medium" }} />
@@ -510,6 +568,52 @@ const CardLayout = ({ exercise, label, front, body, footer }: CardLayoutProps) =
     {footer}
   </Stack>
 );
+
+/** Fix the exercise mid-session (a typo, a bad choice) or go to its note. */
+const CardMenu = ({ noteId }: { noteId: number }) => {
+  const onEdit = useContext(EditContext);
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+
+  return (
+    <>
+      <Tooltip title="Mais ações">
+        <IconButton
+          size="small"
+          aria-label="Mais ações do exercício"
+          onClick={(e) => setAnchor(e.currentTarget)}
+          sx={{ ml: "auto", color: "text.secondary" }}
+        >
+          <MoreHorizIcon fontSize="small" />
+        </IconButton>
+      </Tooltip>
+      <Menu
+        anchorEl={anchor}
+        open={anchor !== null}
+        onClose={() => setAnchor(null)}
+        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+        transformOrigin={{ vertical: "top", horizontal: "right" }}
+      >
+        <MenuItem
+          onClick={() => {
+            setAnchor(null);
+            onEdit();
+          }}
+        >
+          <ListItemIcon>
+            <EditOutlinedIcon fontSize="small" />
+          </ListItemIcon>
+          <ListItemText>Editar exercício</ListItemText>
+        </MenuItem>
+        <MenuItem component={Link} href={`/content/${noteId}`} onClick={() => setAnchor(null)}>
+          <ListItemIcon>
+            <OpenInNewRoundedIcon fontSize="small" />
+          </ListItemIcon>
+          <ListItemText>Abrir nota</ListItemText>
+        </MenuItem>
+      </Menu>
+    </>
+  );
+};
 
 interface FeedbackProps {
   verdict: Verdict;
@@ -669,6 +773,9 @@ export const KeyHint = ({ children, sx }: { children: ReactNode; sx?: SxProps<Th
   </Typography>
 );
 
+/** Keys pressed in an open menu belong to the menu, not to the card. */
+const inMenu = (e: KeyboardEvent) => (e.target as HTMLElement).closest?.('[role="menu"]') != null;
+
 /** Window key presses, except while typing in a field or with a modifier held. */
 const useKeys = (onKey: (key: string) => void) => {
   const handler = useRef(onKey);
@@ -678,7 +785,7 @@ const useKeys = (onKey: (key: string) => void) => {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || inMenu(e)) return;
       const target = e.target as HTMLElement;
       if (e.key !== "Enter" && (target.isContentEditable || /INPUT|TEXTAREA/.test(target.tagName)))
         return;
