@@ -18,12 +18,20 @@ import CloseIcon from "@mui/icons-material/Close";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import PlayArrowRoundedIcon from "@mui/icons-material/PlayArrowRounded";
-import { exercisesApi, type CardState, type Exercise } from "@/lib/api/exercises-api";
+import {
+  exercisesApi,
+  type CardState,
+  type Exercise,
+  type ExerciseInput,
+} from "@/lib/api/exercises-api";
+import { clozeGaps } from "@/lib/exercises/rich-text";
 import { formatInterval, isDue } from "@/lib/exercises/format-interval";
 import { useDialogs } from "@/components/dialogs/dialogs-provider";
 import { useNotes } from "@/components/notes/notes-provider";
 import { useReview } from "@/components/review/review-provider";
-import { ExerciseForm } from "./exercise-form";
+import { ExerciseForm, TYPE_LABEL } from "./exercise-form";
+import { RichText } from "./rich-text";
+import { clearExerciseDraft, useExerciseDraft } from "@/lib/exercises/exercise-draft";
 import { useExercisesPanel } from "./exercises-panel-state";
 
 const STATE_LABEL: Record<CardState, string> = {
@@ -125,6 +133,15 @@ const NoteExercises = ({ noteId }: { noteId: number }) => {
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
+  // A draft started from the note (a cloze from selected text) opens in the form.
+  const draft = useExerciseDraft();
+  const noteDraft = draft?.noteId === noteId ? draft : null;
+  const showForm = creating || noteDraft !== null;
+
+  const closeForm = () => {
+    setCreating(false);
+    if (noteDraft) clearExerciseDraft();
+  };
 
   const load = useCallback(async () => {
     try {
@@ -141,15 +158,15 @@ const NoteExercises = ({ noteId }: { noteId: number }) => {
     void load();
   }, [load]);
 
-  const create = async (front: string, back: string) => {
-    const created = await exercisesApi.create(noteId, front, back);
+  const create = async (input: ExerciseInput) => {
+    const created = await exercisesApi.create(noteId, input);
     setExercises((list) => [...(list ?? []), created]);
-    setCreating(false);
+    closeForm();
     void refreshDueCount();
   };
 
-  const update = async (id: number, front: string, back: string) => {
-    const updated = await exercisesApi.update(id, front, back);
+  const update = async (id: number, input: ExerciseInput) => {
+    const updated = await exercisesApi.update(id, input);
     setExercises((list) => list?.map((e) => (e.id === id ? updated : e)) ?? null);
     setEditingId(null);
   };
@@ -199,12 +216,15 @@ const NoteExercises = ({ noteId }: { noteId: number }) => {
         </Button>
       )}
 
-      {creating ? (
+      {showForm ? (
         <Box sx={{ p: 1.5, border: 1, borderColor: "divider", borderRadius: 2 }}>
           <ExerciseForm
+            // A new draft starts a fresh form.
+            key={noteDraft?.id ?? "new"}
+            initial={noteDraft?.input}
             submitLabel="Adicionar"
             onSubmit={create}
-            onCancel={() => setCreating(false)}
+            onCancel={closeForm}
           />
         </Box>
       ) : (
@@ -213,7 +233,7 @@ const NoteExercises = ({ noteId }: { noteId: number }) => {
         </Button>
       )}
 
-      {exercises.length === 0 && !creating && (
+      {exercises.length === 0 && !showForm && (
         <Typography color="text.secondary" variant="body2" sx={{ textAlign: "center", mt: 1 }}>
           Nenhum exercício ainda. Crie perguntas sobre o que você quer fixar desta nota.
         </Typography>
@@ -226,10 +246,9 @@ const NoteExercises = ({ noteId }: { noteId: number }) => {
             sx={{ p: 1.5, border: 1, borderColor: "primary.main", borderRadius: 2 }}
           >
             <ExerciseForm
-              initialFront={exercise.front}
-              initialBack={exercise.back}
+              initial={toInput(exercise)}
               submitLabel="Salvar"
-              onSubmit={(front, back) => update(exercise.id, front, back)}
+              onSubmit={(input) => update(exercise.id, input)}
               onCancel={() => setEditingId(null)}
             />
           </Box>
@@ -267,26 +286,22 @@ const ExerciseItem = ({ exercise, onEdit, onRemove }: ExerciseItemProps) => {
         "&:hover .exercise-actions": { opacity: 1 },
       }}
     >
-      <Typography sx={{ fontWeight: "medium", whiteSpace: "pre-wrap" }}>
-        {exercise.front}
-      </Typography>
-      <Typography
-        variant="body2"
-        color="text.secondary"
-        sx={{
-          whiteSpace: "pre-wrap",
-          display: "-webkit-box",
-          WebkitLineClamp: 2,
-          WebkitBoxOrient: "vertical",
-          overflow: "hidden",
-        }}
-      >
-        {exercise.back}
-      </Typography>
+      <Clamped>
+        <RichText
+          text={exercise.front}
+          sx={{ fontWeight: "medium" }}
+          renderGap={
+            exercise.type === "cloze"
+              ? (index) => <GapPreview answer={clozeGaps(exercise.front)[index]} />
+              : undefined
+          }
+        />
+      </Clamped>
+      <ExerciseAnswer exercise={exercise} />
 
       <Stack direction="row" sx={{ alignItems: "center", mt: 0.5 }}>
         <Typography variant="caption" color="text.secondary">
-          {STATE_LABEL[exercise.state]} ·{" "}
+          {TYPE_LABEL[exercise.type]} · {STATE_LABEL[exercise.state]} ·{" "}
           {interval === "agora" ? "para revisar" : `revisa em ${interval}`}
         </Typography>
 
@@ -317,3 +332,56 @@ const ExerciseItem = ({ exercise, onEdit, onRemove }: ExerciseItemProps) => {
     </Stack>
   );
 };
+
+/** The exercise as the form edits it. */
+const toInput = (exercise: Exercise): ExerciseInput => ({
+  type: exercise.type,
+  front: exercise.front,
+  back: exercise.back,
+  choices: exercise.choices ?? undefined,
+  correctChoice: exercise.correctChoice ?? undefined,
+  isTrue: exercise.isTrue ?? undefined,
+  acceptedAnswers: exercise.acceptedAnswers ?? undefined,
+  exactMatch: exercise.exactMatch,
+});
+
+/** The answer, in a line or two: what makes the exercise right. */
+const ExerciseAnswer = ({ exercise }: { exercise: Exercise }) => {
+  const answer =
+    exercise.type === "multipleChoice"
+      ? `✓ ${exercise.choices?.[exercise.correctChoice ?? 0] ?? ""}`
+      : exercise.type === "trueFalse"
+        ? exercise.isTrue
+          ? "Verdadeira"
+          : "Falsa"
+        : exercise.back;
+  if (!answer) return null;
+
+  return (
+    <Clamped lines={2}>
+      <RichText text={answer} variant="body2" color="text.secondary" />
+    </Clamped>
+  );
+};
+
+/** A gap shown with its answer, as in the note. */
+const GapPreview = ({ answer }: { answer: string }) => (
+  <Box
+    component="span"
+    sx={{ color: "primary.dark", borderBottom: 2, borderColor: "primary.light", fontWeight: 600 }}
+  >
+    {answer}
+  </Box>
+);
+
+/** Cuts long content (code blocks included) at a few lines. */
+const Clamped = ({ children, lines = 6 }: { children: React.ReactNode; lines?: number }) => (
+  <Box
+    sx={{
+      maxHeight: `${lines * 1.5}em`,
+      overflow: "hidden",
+    }}
+  >
+    {children}
+  </Box>
+);
