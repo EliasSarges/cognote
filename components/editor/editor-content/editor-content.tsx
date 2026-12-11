@@ -157,7 +157,7 @@ const NoteEditor = ({ note }: { note: Note }) => {
             saveContent();
           }}
         >
-          <EditorToolbar />
+          <EditorToolbar noteId={note.id} />
         </BlockNoteView>
       </BlockNoteContext.Provider>
     </EditorShell>
