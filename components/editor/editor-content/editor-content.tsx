@@ -137,6 +137,8 @@ const NoteEditor = ({ note }: { note: Note }) => {
             }
           }}
           inputProps={{ maxLength: 200 }}
+          // Pointer and caret styles shared with the editor body (globals.css).
+          className="note-title"
           fullWidth
           sx={{ fontSize: { xs: "1.6rem", md: "2rem" }, fontWeight: "bold", lineHeight: 1.25 }}
         />

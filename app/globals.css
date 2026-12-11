@@ -34,3 +34,19 @@ body {
 .bn-container .bn-editor {
   padding-inline: var(--editor-inset);
 }
+
+/* Writing surfaces (note body and title). Windows' text pointer inverts what is under it and
+   nearly vanishes over dark text, so the I-beam is drawn here: dark with a light outline, visible
+   on the page and on the text. The caret takes the accent, so it stands out from the letters. */
+:root {
+  --text-pointer:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='24' viewBox='0 0 16 24' fill='none' stroke-linecap='round'%3E%3Cpath d='M5 3.5h6M8 3.5v17M5 20.5h6' stroke='%23F7F3ED' stroke-width='3.5'/%3E%3Cpath d='M5 3.5h6M8 3.5v17M5 20.5h6' stroke='%2329231E' stroke-width='1.5'/%3E%3C/svg%3E")
+      8 12,
+    text;
+}
+
+.bn-container .bn-editor,
+.note-title textarea {
+  cursor: var(--text-pointer);
+  caret-color: #c04a22;
+}
