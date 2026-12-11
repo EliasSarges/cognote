@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
@@ -373,7 +373,7 @@ const ExerciseAnswer = ({ exercise }: { exercise: Exercise }) => {
   if (!answer) return null;
 
   return (
-    <Clamped lines={2}>
+    <Clamped lines={2} variant="body2">
       <RichText text={answer} variant="body2" color="text.secondary" wrapCode />
     </Clamped>
   );
@@ -403,14 +403,46 @@ const PANEL_BUTTON = {
   fontWeight: 600,
 } as const;
 
-/** Cuts long content (code blocks included) at a few lines. */
-const Clamped = ({ children, lines = 6 }: { children: React.ReactNode; lines?: number }) => (
-  <Box
-    sx={{
-      maxHeight: `${lines * 1.5}em`,
-      overflow: "hidden",
-    }}
-  >
-    {children}
-  </Box>
-);
+/**
+ * Cuts long content (code blocks included) at a few lines. The limit is counted in lines of
+ * the content's own type size, and a cut fades out instead of slicing a line in half.
+ */
+const Clamped = ({
+  children,
+  lines = 6,
+  variant = "body1",
+}: {
+  children: React.ReactNode;
+  lines?: number;
+  variant?: "body1" | "body2";
+}) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const [cut, setCut] = useState(false);
+
+  useEffect(() => {
+    const box = ref.current;
+    if (!box) return;
+    // Fires on observe and whenever the box or its content changes size.
+    const observer = new ResizeObserver(() => setCut(box.scrollHeight > box.clientHeight + 1));
+    observer.observe(box);
+    if (box.firstElementChild) observer.observe(box.firstElementChild);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <Typography
+      ref={ref}
+      component="div"
+      variant={variant}
+      sx={{
+        maxHeight: `${lines}lh`,
+        overflow: "hidden",
+        ...(cut && {
+          maskImage: "linear-gradient(to bottom, #000 calc(100% - 1.5lh), transparent)",
+        }),
+      }}
+    >
+      {children}
+    </Typography>
+  );
+};
