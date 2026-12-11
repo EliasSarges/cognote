@@ -18,10 +18,19 @@ body {
   box-sizing: border-box;
 }
 
-/* Phones and small tablets (below MUI's "md"): BlockNote's side padding shrinks to match
-   EditorShell's inset; its drag handle needs hover, which touch screens don't have. */
-@media (max-width: 899.95px) {
-  .bn-container .bn-editor {
-    padding-inline: 16px;
+/* Editor side margin, shared by BlockNote and the note title (EditorShell) so both line up.
+   54px is BlockNote's own: room for the drag handle that appears on hover. Touch screens
+   below MUI's "md" have no hover, hence no handle, and get the width back. */
+:root {
+  --editor-inset: 54px;
+}
+
+@media (max-width: 899.95px) and (hover: none) {
+  :root {
+    --editor-inset: 16px;
   }
+}
+
+.bn-container .bn-editor {
+  padding-inline: var(--editor-inset);
 }
